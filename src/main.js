@@ -331,18 +331,6 @@ function chestChanceAt(z, x, zz) {
   if (d < 0.3) return 0;
   return CHEST_CHANCE * (0.5 + 2 * (d - 0.3) / 0.7);
 }
-let beamMat = null;
-/** 보물상자 위로 솟는 빛기둥 (위로 갈수록 옅어진다) */
-function chestBeam() {
-  if (!beamMat) {
-    const c = document.createElement('canvas'); c.width = 4; c.height = 64; const g = c.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, 64);
-    gr.addColorStop(0, 'rgba(255,230,120,0)'); gr.addColorStop(0.7, 'rgba(255,200,60,0.4)'); gr.addColorStop(1, 'rgba(255,215,90,0.7)'); g.fillStyle = gr; g.fillRect(0, 0, 4, 64);
-    beamMat = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
-  }
-  const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.55, 12, 10, 1, true), beamMat);
-  beam.position.y = 6.2; beam.renderOrder = 2; beam.castShadow = false;
-  return beam;
-}
 // 🧭 보물 탐지기: 이 지역에 남은 상자 중 가장 가까운 것의 거리와 방향(카메라 기준 화살표)을 화면 위에 보여 준다
 const chestHint = document.getElementById('chest-hint');
 let chestHintT = 0;
@@ -356,7 +344,11 @@ function chestHintTick(dt, pp) {
   const fwd = camForward(), dx = best.position.x - pp.x, dz = best.position.z - pp.z;
   const rel = Math.atan2(dx * -fwd.z + dz * fwd.x, dx * fwd.x + dz * fwd.z); // 오른쪽이 + (시계 방향)
   const near = bd < 12;
-  chestHint.innerHTML = `<span class="ch-arrow" style="transform:rotate(${rel.toFixed(2)}rad)">⬆</span><b>${near ? '바로 근처!' : `${Math.round(bd)}m`}</b><small>보물상자 ${left}개</small>`;
+  // 나침반: 바늘(빨간 끝)이 가장 가까운 상자 쪽을 가리킨다 (위 = 내가 보는 앞쪽). 처음 한 번만 만들고 바늘만 돌린다
+  if (!chestHint.firstChild) chestHint.innerHTML = '<span class="cmp"><i class="cmp-n">앞</i><span class="cmp-needle"></span><span class="cmp-dot"></span></span><span class="cmp-txt"><b></b><small></small></span>';
+  chestHint.querySelector('.cmp-needle').style.transform = `rotate(${rel.toFixed(3)}rad)`;
+  const txt = near ? '바로 근처!' : `${Math.round(bd)}m`, sm = `🎁 보물상자 ${left}개`;
+  const B = chestHint.querySelector('.cmp-txt b'), S = chestHint.querySelector('.cmp-txt small'); if (B.textContent !== txt) B.textContent = txt; if (S.textContent !== sm) S.textContent = sm;
   chestHint.classList.toggle('near', near);
 }
 function spawnPickup(z, x, zz, forceChest = false) {
@@ -367,7 +359,6 @@ function spawnPickup(z, x, zz, forceChest = false) {
     const draft = new THREE.Group(); draft.add(makeBlockMesh(0xffd43b)); m.add(draft); m.userData.draft = draft;
     swapDraftWithModel(m, chest, { scale: 1.1, onSwap: (mm) => { mm.position.y = -0.55; } });
     m.userData.chest = true;
-    m.add(chestBeam()); // 멀리서도 보이는 금빛 빛기둥 (상자 찾기가 어렵다고 해서)
     if (z.world.dark) m.userData.glow = true;
   } else if (PICKUP_MODEL[z.name]) { // 태양·천왕성·꿈의우주: 흰 블록 대신 햇님·보석·황금 별 모델 (없으면 흰 블록)
     m = new THREE.Group();

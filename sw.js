@@ -6,8 +6,10 @@
 // 새 버전이 설치되면 게임이 "새 버전이 있어요 · 다시 열기" 안내를 띄우고, 누르면 이 워커에게 SKIP_WAITING 을 보내 바로 바꾼다.
 // 버전은 version.js(처음 화면 표시)와 여기 둘 다 올린다. 여기 글자가 바뀌어야 브라우저가 "워커가 달라졌다"고 보고 새로 설치한다
 // (importScripts 로 읽으면 sw.js 가 그대로라 브라우저·HTTP 캐시에 따라 새 버전을 못 알아챈다 — 태블릿이 -9 에 머물렀던 원인)
-const VERSION = 'v2026-11-29-2';
+const VERSION = 'v2026-11-29-3';
 const ASSET_VERSION = '3';
+// 같은 파일 이름으로 모델을 바꿔 올렸을 때 여기에 적는다 (모델 캐시 전체를 버리지 않고 그 파일만 새로 받는다). 라티아스: 보라 → 빨강 (2026-11-28)
+const REFRESH_ASSETS = ['./assets/models/라티아스.glb'];
 const SHELL = `np-shell-${VERSION}`, ASSETS = `np-assets-${ASSET_VERSION}`, VENDOR = 'np-vendor'; // VENDOR: gstatic 의 Firebase SDK (주소에 버전이 있어 오래 둬도 된다)
 const SHELL_FILES = [
   './', './index.html', './install.html', './reset.html', './style.css', './manifest.webmanifest', './version.js',
@@ -31,6 +33,7 @@ self.addEventListener('install', (e) => {
 self.addEventListener('activate', (e) => {
   e.waitUntil((async () => {
     for (const k of await caches.keys()) if (k !== SHELL && k !== ASSETS && k !== VENDOR) await caches.delete(k); // 옛 버전 캐시 정리
+    { const c = await caches.open(ASSETS); for (const f of REFRESH_ASSETS) await c.delete(new URL(f, self.location).href).catch(() => {}); } // 같은 이름으로 바꿔 올린 모델은 기기에 남은 옛 파일을 지워 새로 받게 한다
     await self.clients.claim();
   })());
 });
