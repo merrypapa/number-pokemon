@@ -523,13 +523,13 @@ export class Dex {
       return locked ? `<span class="skill-chip locked">${skillIcon(s)} ${s.name}${tyTag} <small>🔒 Lv.${skillLevel(s)}</small></span>` : `<span class="skill-chip">${skillIcon(s)} ${s.name}${tyTag}${rep0 ? ` <small>⚔${party.damage(rep0, s)}</small>` : ''}${ppTag}</span>`;
     }).join('');
     const starTarget = mineAll.find((m) => !party.isFainted(m)) || null;
-    // 포켓몬 쉼터에서 도감을 열면 ★(대표) 자리에 🌸: 누르면 쉼터에 나오고, 다시 누르면 들어간다
+    // 포켓몬 마을에서 도감을 열면 ★(대표) 자리에 🌸: 누르면 내 옆에 나오고, 다시 누르면 들어간다 (마을에서는 대표 ★ 를 안 쓴다)
     const atShelter = !!(rep0 && ctx.atShelter?.()), inSh = atShelter && ctx.inShelter?.(rep0);
-    const star = !rep0 ? '' : atShelter ? `<button class="view-star flower${inSh ? ' on' : ''}" title="${inSh ? '쉼터에서 노는 중 (누르면 들어가)' : '쉼터에 내보내기'}">🌸</button>`
+    const star = !rep0 ? '' : atShelter ? `<button class="view-star flower${inSh ? ' on' : ''}" title="${inSh ? '나와서 노는 중 (누르면 들어가)' : '내 옆에 불러내기'}">🌸</button>`
       : `<button class="view-star${party.isLeader(rep0) ? ' on' : ''}" title="${party.isLeader(rep0) ? '지금 대표 포켓몬' : '대표로 하기'}">${party.isLeader(rep0) ? '★' : '☆'}</button>`;
     card.innerHTML = `
       <div class="detail-top">
-        <div class="detail-view"><div class="view-wrap">${star}</div><div class="view-hint">${rep0 ? (atShelter ? (inSh ? '🌸 쉼터에서 노는 중 · ' : '🌸 꽃을 누르면 쉼터로 · ') : '★ 별을 누르면 대표 · ') : ''}끌어서 돌려 보기</div></div>
+        <div class="detail-view"><div class="view-wrap">${star}</div><div class="view-hint">${rep0 ? (atShelter ? (inSh ? '🌸 나와서 노는 중 (누르면 들어가) · ' : '🌸 꽃을 누르면 내 옆에 나와 · ') : '★ 별을 누르면 대표 · ') : ''}끌어서 돌려 보기</div></div>
         <div class="detail-info">
           <div class="detail-name">${sp.name} <span class="party-type">${sp.type}</span>${sp.boss ? ' <span class="party-badge boss">보스</span>' : ''}${sp.mega ? ' <span class="party-badge mega">✨ 메가</span>' : ''}</div>
           <div class="detail-chips">

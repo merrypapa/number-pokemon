@@ -709,7 +709,7 @@ const ZONE_COUNT = CONQUERABLE.length;
 // ---------- 게임 상태 ----------
 const MAX_BLOCKS = 1000; // 블록 더미 최대 (50개마다 금빛 한 칸으로 뭉치니 1000개까지 모아도 더미가 넘치지 않는다)
 const MEGA_REWARD = 2;  // 메가 포켓몬 한 마리를 잡으면 받는 메가블럭 수 (메가 진화 1번에 1개)
-const state = { name: PLAYER_NAME, admin: false, blocks: 0, megaBlocks: 0, caught: 0, rescued: 0, conquered: {}, caughtCreatures: {}, caughtSpots: { day: '', list: {} }, tutorial: 0, frames: 0, glow: false, dex: {}, glowBlocks: 0, prompt: 0, autosave: 90, returnTo: null, carTold: false, bossDex: {}, rockets: {}, rocketPrize: 0, shrineOpen: {}, chapterV: 1, duelRecord: { w: 0, l: 0, vs: {} }, released: {}, lastWeek: null, lastWk: null, balls: { bronze: 3, silver: 0, gold: 0, master: 0 }, week: weekKey(), wk: emptyWeek(), learn: emptyLearn(), goals: emptyGoals(), school: emptySchool(), items: emptyItems(), tower: { best: 1, chests: {} }, attend: emptyAttend(), masters: {}, dexAll: null, trainer: DEFAULT_TRAINER.id, gym: { day: '', trained: {} }, profQuest: null, profQuests: 0, flyTold: false, shelter: [], stones: {} }; // stones: 진화의 돌 { fire: 1, ... } (수수께끼 상자에서, src/items.js STONES) // shelter: 포켓몬 쉼터에 보낸 종 id (마을 지베르니 정원) // gym: 야외 체육관 훈련 횟수(날짜별) // profQuest: 오박사의 의뢰 { kind, zone, type, need, n, reward, done } // flyTold: 날기 안내를 보여 줬나 // trainer: 고른 주인공 (src/trainers.js, 찰떡 속성) // masters: Lv.50 마스터 타이틀 (종 id → 날짜) // dexAll: 도감을 다 채운 날 (축하는 한 번) // attend: 출석 도장 { last, streak, total } (src/goals.js) // tower.chests: 동굴탑 10층마다 연 보상 상자 // tower: 동굴탑에서 가 본 가장 높은 층 (src/tower.js) // items: 상점에서 산 물약·열매 (src/items.js) // school: 포켓몬 학교 공부·숙제 기록 (src/study.js) // week/wk: 이번 주(ISO 주) 순위표 기록 — 퀴즈 정답·잡기·보스 (src/rank.js) // carTold: 이상해꽃 자동차 안내를 한 번 보여 줬나 // released: 한 번 풀어준 포켓몬 종 (id → true): 같은 종을 또 풀어주면 블록은 안 준다 (경험치는 준다) // rockets: 항복시킨 넘버로켓단 대원 (지역 이름 → true, src/rocket.js) // lastWeek/lastWk: 지난주 기록 (순위 화면에서 이번 주와 견줘 본다) // balls: 넘버볼 재고 (처음엔 브론즈 3개) // returnTo: 연구소 워프 패드로 돌아갈 지역 // glowBlocks: 어두운 곳에서 주운 형광 블록 수
+const state = { name: PLAYER_NAME, admin: false, blocks: 0, megaBlocks: 0, caught: 0, rescued: 0, conquered: {}, caughtCreatures: {}, caughtSpots: { day: '', list: {} }, tutorial: 0, frames: 0, glow: false, dex: {}, glowBlocks: 0, prompt: 0, autosave: 90, returnTo: null, carTold: false, bossDex: {}, rockets: {}, rocketPrize: 0, shrineOpen: {}, chapterV: 1, duelRecord: { w: 0, l: 0, vs: {} }, released: {}, lastWeek: null, lastWk: null, balls: { bronze: 3, silver: 0, gold: 0, master: 0 }, week: weekKey(), wk: emptyWeek(), learn: emptyLearn(), goals: emptyGoals(), school: emptySchool(), items: emptyItems(), tower: { best: 1, chests: {} }, attend: emptyAttend(), masters: {}, dexAll: null, trainer: DEFAULT_TRAINER.id, gym: { day: '', trained: {} }, profQuest: null, profQuests: 0, flyTold: false, shelter: [], shelterAt: {}, stones: {} }; // shelterAt: 마을에서 🌸 로 불러낸 자리 { 종 id: { x, z, w(물) } } (없으면 쉼터 정원) // stones: 진화의 돌 { fire: 1, ... } (수수께끼 상자에서, src/items.js STONES) // shelter: 포켓몬 쉼터에 보낸 종 id (마을 지베르니 정원) // gym: 야외 체육관 훈련 횟수(날짜별) // profQuest: 오박사의 의뢰 { kind, zone, type, need, n, reward, done } // flyTold: 날기 안내를 보여 줬나 // trainer: 고른 주인공 (src/trainers.js, 찰떡 속성) // masters: Lv.50 마스터 타이틀 (종 id → 날짜) // dexAll: 도감을 다 채운 날 (축하는 한 번) // attend: 출석 도장 { last, streak, total } (src/goals.js) // tower.chests: 동굴탑 10층마다 연 보상 상자 // tower: 동굴탑에서 가 본 가장 높은 층 (src/tower.js) // items: 상점에서 산 물약·열매 (src/items.js) // school: 포켓몬 학교 공부·숙제 기록 (src/study.js) // week/wk: 이번 주(ISO 주) 순위표 기록 — 퀴즈 정답·잡기·보스 (src/rank.js) // carTold: 이상해꽃 자동차 안내를 한 번 보여 줬나 // released: 한 번 풀어준 포켓몬 종 (id → true): 같은 종을 또 풀어주면 블록은 안 준다 (경험치는 준다) // rockets: 항복시킨 넘버로켓단 대원 (지역 이름 → true, src/rocket.js) // lastWeek/lastWk: 지난주 기록 (순위 화면에서 이번 주와 견줘 본다) // balls: 넘버볼 재고 (처음엔 브론즈 3개) // returnTo: 연구소 워프 패드로 돌아갈 지역 // glowBlocks: 어두운 곳에서 주운 형광 블록 수
 const party = new Party(speciesById);
 party.megaBlocks = () => state.megaBlocks;
 party.onUseMega = (n) => { state.megaBlocks = Math.max(0, state.megaBlocks - n); refreshHud(); };
@@ -967,7 +967,7 @@ function evolveMember(m, stone = null) {
   const oldSp = party.species(m), oldMesh = m.mesh;
   const oldId = m.speciesId;
   const sp = party.evolve(m, zone?.name, stone); // 이브이는 고른 돌의 모습으로
-  { const i = (state.shelter || []).indexOf(oldId); if (i >= 0) { state.shelter[i] = sp.id; shelterEvo = true; } } // 쉼터에 있던 아이는 진화한 모습으로 쉼터에 남는다
+  { const i = (state.shelter || []).indexOf(oldId); if (i >= 0) { state.shelter[i] = sp.id; shelterEvo = true; const A = state.shelterAt || {}; if (A[oldId]) { A[sp.id] = A[oldId]; delete A[oldId]; } } } // 쉼터에 있던 아이는 진화한 모습으로 쉼터에 남는다
   const newMesh = buildDraftMesh(sp);
   m.mesh = newMesh;
   state.dex[sp.id] = (state.dex[sp.id] || 0) + 1;
@@ -1045,9 +1045,9 @@ dex.bindParty({
   getRockets: () => (SHOW_ROCKETS ? Object.fromEntries(ROCKET_ZONES.map((z) => [z, rocketStatus(z)])) : {}), // (예전 지도 🚨/🏳 — 이제는 getChapters)
   getChapters: () => (SHOW_ROCKETS ? chapterInfo() : {}), // 지도: 지역마다 다음 단계 하나 (👑 → 🚨 → 💠 → 🏅)
   getZoneName: () => zone?.name,
-  atShelter: () => !!(zone?.world?.garden && zone.world.garden.inGarden(player.position.x, player.position.z, -5)), // 쉼터 안(둘레 5m 포함)에서 도감을 열면 ★ 대신 🌸
+  atShelter: () => !!(zone?.world?.town && zone.world.garden), // 포켓몬 마을 어디서든 도감을 열면 ★ 대신 🌸 (누르면 내 옆에 나온다)
   inShelter: (m) => (state.shelter || []).includes(m.speciesId), // 🌸 포켓몬 쉼터(마을 지베르니 정원)에 보냈나
-  onShelter: (m) => { if (toggleShelter(m)) { sound.click(); say((state.shelter || []).includes(m.speciesId) ? `🌸 ${josa(party.name(m), '이가')} 마을의 포켓몬 쉼터로 놀러 갔어! (${state.shelter.length}/${SHELTER_MAX})` : `🌸 ${josa(party.name(m), '이가')} 쉼터에서 돌아왔어.`, { sec: 4 }); } },
+  onShelter: (m) => { if (toggleShelter(m)) { sound.click(); const out = (state.shelter || []).includes(m.speciesId), town = !!zone?.world?.town; say(out ? (town ? `🌸 ${josa(party.name(m), '이가')} 여기 나왔어! 이 근처에서 놀아. (${state.shelter.length}/${SHELTER_MAX})` : `🌸 ${josa(party.name(m), '이가')} 마을의 포켓몬 쉼터로 놀러 갔어! (${state.shelter.length}/${SHELTER_MAX})`) : `🌸 ${josa(party.name(m), '이가')} 볼 속으로 들어왔어.`, { sec: 4 }); } },
   getHereIds: () => new Set((zone?.creatures || []).filter((c) => c.state !== 'caught' && !c.rocketOf).map((c) => c.data.id)), // 도감 액자의 초록 점: 지금 이 지역에 나와 있는 종
   typeInfo: (type) => ({ strong: strongAgainst(type), weak: weakTo(type) }),
   // 도감 카드의 "🔑 나타나는 조건": 조건 포켓몬마다 이름·보스 여부·잡았는지 (unlockedBy 가 있는 종만)
@@ -1234,27 +1234,40 @@ function petsOut() { return !!(zone?.world?.gym || (zone?.world?.town && zone.wo
 function followerHidden() { return !!(zone?.world?.gym || (zone?.world?.town && party.leader && (state.shelter || []).includes(party.leader.speciesId))); }
 /** 쉼터에서 포켓몬이 놀 자리: 정원 안 땅(꽃밭·잔디)과 수련 연못 */
 function townPark(w) {
-  if (w.homes) return;
+  if (w.petLandOk) return;
   const G = w.garden;
-  const landOk = (x, z, m = 1.0) => G.inGarden(x, z, 1.2) && !G.inPond(x, z, 1.25) && !insideObstacle(x, z, m) && !isBlocked(x, z, 0);
-  const inLake = (x, z) => G.inPond(x, z, 0.78) && !G.onBridge(x, z);
+  // 마을 어디든: 평평한 땅(언덕 마을·건물·호수·연못 밖). 쉼터 정원은 그 안의 한 곳일 뿐이다
+  const landOk = (x, z, m = 1.0) => Math.abs(x) < 110 && Math.abs(z) < 110 && Math.abs(terrainHeight(x, z)) < 0.06 && !G.inPond(x, z, 1.25) && !w.inPond(x, z, 1.15) && !insideObstacle(x, z, m) && !isBlocked(x, z, 0);
+  const inWater = (x, z) => (G.inPond(x, z, 0.78) && !G.onBridge(x, z)) || (w.inPond(x, z, 0.8) && !w.onDock(x, z)); // 쉼터 수련 연못 · 마을 호수
+  w.petLandOk = landOk; w.petInWater = inWater;
   // 걷는 포켓몬마다 매 프레임 담·나무와 부딪히는지 계산하지 않게 0.5m 칸마다 한 번만 계산해 기억해 둔다
   const cache = new Map();
   w.petBlocked = (x, z) => { const k = Math.round(x * 2) * 4096 + Math.round(z * 2); let v = cache.get(k); if (v === undefined) { v = !landOk(x, z, 0.5); cache.set(k, v); } return v; };
-  w.petInPond = (x, z, k = 1) => G.inPond(x, z, k);
-  w.waterY = G.waterY - 0.08;
-  w.homes = (nLand, nWater) => {
-    const land = [], water = [];
-    for (let i = 0; land.length < nLand && i < nLand * 120; i++) { const x = G.x + rand(-G.hw, G.hw), z = G.z + rand(-G.hd, G.hd); if (landOk(x, z, 1.2)) land.push({ x, z }); }
-    while (land.length < nLand) land.push({ x: G.x + rand(-3, 3), z: G.z - G.hd + 2 });
-    for (let i = 0; water.length < nWater && i < nWater * 120; i++) { const x = G.x + rand(-G.hw, G.hw), z = G.z + rand(-G.hd, G.hd); if (inLake(x, z)) water.push({ x, z }); }
-    while (water.length < nWater) water.push({ x: G.x - 4, z: G.z + 4 });
-    return { land, water };
+  w.petInPond = (x, z, k = 1) => G.inPond(x, z, k) || w.inPond(x, z, k);
+  w.waterY = G.waterY - 0.1;
+  /** 정원 안의 빈자리 (봄이에게 고른 아이들) */
+  w.gardenHome = (water) => {
+    for (let i = 0; i < 160; i++) { const x = G.x + rand(-G.hw, G.hw), z = G.z + rand(-G.hd, G.hd); if (water ? inWater(x, z) && G.inPond(x, z) : G.inGarden(x, z, 1.2) && landOk(x, z, 1.2)) return { x, z }; }
+    return water ? { x: G.x - 4, z: G.z + 5 } : { x: G.x, z: G.z - G.hd + 2 };
   };
   w.spotNear = (home, r, water) => {
-    for (let i = 0; i < 14; i++) { const a = Math.random() * Math.PI * 2, d = Math.random() * r * 0.6, x = home.x + Math.cos(a) * d, z = home.z + Math.sin(a) * d; if (water ? inLake(x, z) : landOk(x, z)) return { x, z }; }
+    for (let i = 0; i < 14; i++) { const a = Math.random() * Math.PI * 2, d = Math.random() * r * 0.6, x = home.x + Math.cos(a) * d, z = home.z + Math.sin(a) * d; if (water ? inWater(x, z) : landOk(x, z)) return { x, z }; }
     return { ...home };
   };
+}
+/** 마을에서 🌸 로 불러낸 자리: 물 포켓몬은 가까운(20m) 물이 있으면 그 물로, 아니면 땅에서 걷는다. 땅은 주인공 둘레 2~4m 빈자리 */
+function summonSpot(m) {
+  const w = zone.world, pp = player.position; townPark(w);
+  if (isWaterSp(party.species(m))) for (let r = 2; r <= 20; r += 2) for (let k = 0; k < 12; k++) { const a = (k / 12) * Math.PI * 2, x = pp.x + Math.cos(a) * r, z = pp.z + Math.sin(a) * r; if (w.petInWater(x, z)) return { x, z, w: true }; }
+  for (let r = 2; r <= 8; r += 1) for (let k = 0; k < 12; k++) { const a = (k / 12) * Math.PI * 2 + r, x = pp.x + Math.cos(a) * r, z = pp.z + Math.sin(a) * r; if (w.petLandOk(x, z, 0.8)) return { x, z, w: false }; }
+  return { x: pp.x + 1.5, z: pp.z + 1.5, w: false };
+}
+/** 쉼터 포켓몬 한 마리의 집 자리: 🌸 로 불러낸 곳(state.shelterAt) 또는 정원 */
+function townHomeOf(m) {
+  const at = state.shelterAt?.[m.speciesId];
+  if (at) return { home: { x: at.x, z: at.z }, water: !!at.w };
+  const water = isWaterSp(party.species(m));
+  return { home: zone.world.gardenHome(water), water };
 }
 /** 쉼터 목록을 바꾼 뒤: 마을에 있으면 바로 다시 내보내고, 대표 보이기도 맞춘다 */
 function refreshShelter() {
@@ -1263,11 +1276,20 @@ function refreshShelter() {
   autosave();
 }
 function toggleShelter(m) {
-  const L = state.shelter || (state.shelter = []), i = L.indexOf(m.speciesId);
-  if (i >= 0) L.splice(i, 1);
-  else if (L.length >= SHELTER_MAX) { say(`쉼터에는 ${SHELTER_MAX}마리까지 있을 수 있어! 한 마리를 데려오고 보내 줘.`, { sec: 4 }); return false; }
-  else L.push(m.speciesId);
-  refreshShelter(); return true;
+  const L = state.shelter || (state.shelter = []), i = L.indexOf(m.speciesId), A = state.shelterAt || (state.shelterAt = {});
+  const town = !!(zone?.world?.town && zone.world.garden);
+  if (i >= 0) { // 들여보내기: 그 아이만 사라진다
+    L.splice(i, 1); delete A[m.speciesId];
+    const k = gymPets.findIndex((q) => q.m === m);
+    if (k >= 0) { const q = gymPets[k]; q.mesh.parent?.remove(q.mesh); dropPetLabel(q); for (const mt of q.lodMats || []) mt.dispose(); gymPets.splice(k, 1); }
+    gymSpawnQ = gymSpawnQ.filter((e) => e.m !== m);
+  } else {
+    if (L.length >= SHELTER_MAX) { say(`한 번에 ${SHELTER_MAX}마리까지 나와 있을 수 있어! 한 마리를 🌸 로 들여보내고 불러 줘.`, { sec: 4 }); return false; }
+    L.push(m.speciesId);
+    if (town) { A[m.speciesId] = summonSpot(m); const h = townHomeOf(m); gymSpawnQ.push({ m, ...h }); particles.stars(zone.scene, new THREE.Vector3(h.home.x, terrainHeight(h.home.x, h.home.z) + 1, h.home.z), 14, 0xff9ec7, 0.5); } // 마을: 내가 선 곳 바로 옆에 나온다
+  }
+  if (!flying && !zone?.world?.gym) for (const f of chain.followers) f.mesh.visible = !followerHidden();
+  autosave(); return true;
 }
 // 쉼터지기 봄이: 여러 마리를 한꺼번에 고르는 화면 (대결 팀 고르기 화면과 같은 모양)
 let shelterPick = null;
@@ -1295,6 +1317,7 @@ function renderShelterPicker() {
   duelModalBody.querySelectorAll('.tp-card img.pending').forEach((img) => { const sp = speciesById[img.closest('.tp-card').dataset.sp]; if (sp) dex.queueThumb(sp, img, true); }); // 그림은 한 프레임에 조금씩
   duelModalBody.querySelector('.tp-clear').onclick = () => { shelterPick.clear(); sound.click(); renderShelterPicker(); };
   duelModalBody.querySelector('.tp-go').onclick = () => {
+    const A = state.shelterAt || (state.shelterAt = {}); for (const id of Object.keys(A)) if (!shelterPick.has(id)) delete A[id]; // 빠진 아이는 불러낸 자리도 잊는다 (새로 고른 아이는 정원으로)
     state.shelter = [...shelterPick]; shelterPick = null; closeDuelModal(); sound.fanfare(); refreshShelter();
     const n = state.shelter.length;
     say(n ? `봄이: 🌸 ${n}마리가 쉼터에 들어갔어! 정원 안을 둘러봐. 가까이 가면 💪 훈련도 할 수 있어.` : '봄이: 쉼터가 텅 비었어. 또 보고 싶으면 나한테 말해 줘!', { sec: 6 });
@@ -1328,12 +1351,16 @@ function spawnGymPets() {
   clearGymPets();
   for (const f of chain.followers) f.mesh.visible = !followerHidden();
   let mem = party.members;
-  if (!zone.world.gym) { townPark(zone.world); mem = shelterMembers().slice(0, SHELTER_MAX); } // 마을: 쉼터에 고른 포켓몬만
+  const pp = player.position;
+  if (!zone.world.gym) { // 마을: 쉼터에 고른 포켓몬만, 저마다 불러낸 자리(또는 정원)에서
+    townPark(zone.world);
+    gymSpawnQ = shelterMembers().slice(0, SHELTER_MAX).map((m) => ({ m, ...townHomeOf(m) })).sort((a, b) => Math.hypot(a.home.x - pp.x, a.home.z - pp.z) - Math.hypot(b.home.x - pp.x, b.home.z - pp.z));
+    return;
+  }
   const landM = mem.filter((m) => !isWaterSp(party.species(m))), waterM = mem.filter((m) => isWaterSp(party.species(m)));
   const H = zone.world.homes(landM.length, waterM.length);
   // 들어갈 때 멈추던 문제(아이패드): 120마리의 모델·재질·작은 그림을 한 프레임에 다 만들었다.
   // 이제 줄을 세워 두고 gymTick 에서 한 프레임에 몇 마리씩(가까운 자리부터) 내보낸다
-  const pp = player.position;
   gymSpawnQ = [...landM.map((m, i) => ({ m, home: H.land[i], water: false })), ...waterM.map((m, i) => ({ m, home: H.water[i], water: true }))]
     .sort((a, b) => Math.hypot(a.home.x - pp.x, a.home.z - pp.z) - Math.hypot(b.home.x - pp.x, b.home.z - pp.z));
 }
@@ -2907,7 +2934,7 @@ function buildSaveData() {
     tower: { ...state.tower, chests: { ...state.tower.chests } }, attend: { ...state.attend }, masters: { ...state.masters }, dexAll: state.dexAll || null, trainer: state.trainer,
     returnTo: state.returnTo, grants: { ...(state.grants || {}) },
     carTold: !!state.carTold, flyTold: !!state.flyTold, swimTold: !!state.swimTold, lastRaidZone: state.lastRaidZone || null,
-    gym: { day: state.gym.day, trained: { ...state.gym.trained } }, profQuest: state.profQuest ? { ...state.profQuest } : null, profQuests: state.profQuests || 0, shelter: [...(state.shelter || [])], stones: { ...(state.stones || {}) },
+    gym: { day: state.gym.day, trained: { ...state.gym.trained } }, profQuest: state.profQuest ? { ...state.profQuest } : null, profQuests: state.profQuests || 0, shelter: [...(state.shelter || [])], shelterAt: JSON.parse(JSON.stringify(state.shelterAt || {})), stones: { ...(state.stones || {}) },
     week: state.week, wk: { ...state.wk }, lastWeek: state.lastWeek, lastWk: state.lastWk ? { ...state.lastWk } : null,
     learn: state.learn,
     goals: state.goals,
@@ -3882,6 +3909,7 @@ function applySave(d) {
   state.chapterV = 1;
   { const r = d.duelRecord || {}; state.duelRecord = { w: r.w | 0, l: r.l | 0, vs: {}, ids: Array.isArray(r.ids) ? r.ids.filter((x) => typeof x === 'string').slice(-30) : [] }; for (const [k, v] of Object.entries(r.vs || {})) if (v && typeof v === 'object') state.duelRecord.vs[k] = { n: String(v.n || '').slice(0, 8), w: v.w | 0, l: v.l | 0 }; } // 친구 대결 전적
   state.released = { ...(d.released || {}) };
+  state.shelterAt = {}; for (const [k, v] of Object.entries(d.shelterAt || {})) if (v && Number.isFinite(v.x) && Number.isFinite(v.z)) state.shelterAt[k] = { x: v.x, z: v.z, w: !!v.w };
   state.stones = {}; for (const t of STONES) if ((d.stones?.[t.id] | 0) > 0) state.stones[t.id] = d.stones[t.id] | 0;
   state.shelter = Array.isArray(d.shelter) ? d.shelter.filter((x) => typeof x === 'string').slice(0, SHELTER_MAX) : []; // 예전 townPets(마을 전체에 모두)는 없앴다
   state.gym = d.gym && d.gym.trained ? { day: d.gym.day || '', trained: { ...d.gym.trained } } : { day: '', trained: {} };
@@ -3926,7 +3954,7 @@ function applySave(d) {
 }
 
 if (location.search.includes('debug')) {
-  window.__game = { openTeamPicker, camera, talkTo, challengeGrunt, beatGrunt, gruntActive, get flying() { return flying; }, mountFly, dismountFly, get gymPets() { return gymPets; }, trainPet, profTalk, get player() { return player; }, get switching() { return switching; }, say, state, cloud, presence, ghosts, duels, get parked() { return parked; }, get goingHome() { return goingHome; }, get sailing() { return sailing; }, boardBoat, leaveBoat, landingSpot, renderLearn, zones, getZone, setBlocks, input, renderer, switchZone, startRide, startUfoRide, openPlanetPopup, vehiclesHere, spawnRescue, get zone() { return zone; }, get ride() { return ride; }, battle, bgm, duelStage, duels, cam, dex, party, quiz, study, towerTick, addStarter, attachLeader, evolveMember, conquer, doSave, applySave, listSaves, buildSaveData, showLevelUp };
+  window.__game = { openTeamPicker, camera, talkTo, challengeGrunt, beatGrunt, gruntActive, get flying() { return flying; }, mountFly, dismountFly, get gymPets() { return gymPets; }, get gymSpawnQ() { return gymSpawnQ; }, trainPet, profTalk, get player() { return player; }, get switching() { return switching; }, say, state, cloud, presence, ghosts, duels, get parked() { return parked; }, get goingHome() { return goingHome; }, get sailing() { return sailing; }, boardBoat, leaveBoat, landingSpot, renderLearn, zones, getZone, setBlocks, input, renderer, switchZone, startRide, startUfoRide, openPlanetPopup, vehiclesHere, spawnRescue, get zone() { return zone; }, get ride() { return ride; }, battle, bgm, duelStage, duels, cam, dex, party, quiz, study, towerTick, addStarter, attachLeader, evolveMember, conquer, doSave, applySave, listSaves, buildSaveData, showLevelUp };
 }
 
 // ---------- 루프 ----------
