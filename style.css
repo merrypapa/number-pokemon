@@ -1229,3 +1229,20 @@ body.touch #btn-townpets { bottom: var(--ctx-bottom); }
 .member-actions .btn-shelter { background: #fff; color: #2f7a42; border: 2px solid #8cc98a; }
 .member-actions .btn-shelter.on { background: #ffd6e8; color: #b0306a; border-color: #ff9ec7; }
 .team-pick .tp-clear { background: #eee; color: #555; border: 0; border-radius: 999px; padding: 10px 16px; font-weight: 800; margin-right: 8px; cursor: pointer; }
+
+/* 쉼터: 가까운 포켓몬 진화 버튼 (훈련 버튼 위). 조건이 안 되면 회색 */
+#btn-pet-evo { position: fixed; right: 16px; bottom: calc(var(--ctx-bottom) + 64px); z-index: 8; font-size: 17px; font-weight: 900; padding: 12px 20px; border-radius: 999px; border: 0; background: #b06cf0; color: #fff; cursor: pointer; box-shadow: 0 4px 0 #7c3fc0, 0 6px 14px rgba(0,0,0,.25); white-space: nowrap; animation: ctxPop .25s ease-out; }
+#btn-pet-evo.off { background: #b8b8c0; box-shadow: 0 4px 0 #8a8a94, 0 6px 14px rgba(0,0,0,.15); color: #f4f4f6; }
+#btn-pet-evo:active { transform: translateY(3px); }
+body.touch #btn-pet-evo { bottom: var(--ctx-bottom); }
+@media (max-width: 600px) { #btn-pet-evo { font-size: 15px; padding: 10px 16px; right: 12px; bottom: calc(var(--ctx-bottom) + 54px); } body.touch #btn-pet-evo { bottom: var(--ctx-bottom); } }
+.view-star.flower { font-size: 22px; filter: grayscale(1) opacity(.55); }
+.view-star.flower.on { filter: none; }
+/* 상점: 진화의 돌 (작은 칸, 없는 돌은 흐리게) */
+.stone-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin: 6px 0 4px; }
+.stone-chip { display: flex; align-items: center; gap: 8px; background: #fff; border: 2px solid #ffd93d; border-radius: 14px; padding: 8px 10px; }
+.stone-chip.none { opacity: .45; border-color: #ddd; }
+.stone-emoji { font-size: 24px; }
+.stone-txt { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.stone-txt b { font-size: 14px; } .stone-txt small { font-size: 12px; color: #777; }
+.stone-n { font-weight: 900; font-size: 16px; color: #20232e; }

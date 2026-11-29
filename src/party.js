@@ -44,6 +44,8 @@ export class Party {
     this.nextUid = 1;
     this.megaBlocks = () => 0;         // main 이 가진 메가블럭 수를 넣어 준다 (메가 진화 조건)
     this.onUseMega = () => {};         // 메가 진화할 때 메가블럭을 쓴다
+    this.stones = () => ({});          // main 이 가진 진화의 돌 수를 넣어 준다 ({ fire: 1, ... }) — 이브이 진화 조건
+    this.onUseStone = () => {};        // 돌로 진화할 때 그 돌을 쓴다
     this.affinity = () => null;        // 트레이너가 잘 맞는 속성 (main 이 넣어 준다, src/trainers.js). 그 속성 포켓몬은 공격 1.2배
   }
 
@@ -134,13 +136,22 @@ export class Party {
     if (!e) return false;
     if (m.level < e.level) return false;
     if (e.mega && this.megaBlocks() < e.mega) return false; // 메가 진화는 메가블럭이 있어야 한다
+    if (e.stones && !this.stoneChoices(m).length) return false; // 돌로 진화하는 포켓몬(이브이)은 맞는 돌이 하나라도 있어야 한다
     return true;
   }
+  /** 돌로 진화하는 포켓몬이 지금 쓸 수 있는 돌: [{ stone, id }] (가진 돌만, 그 진화형이 있는 것만) */
+  stoneChoices(m) {
+    const e = this.species(m).evolution, have = this.stones() || {};
+    if (!e?.stones) return [];
+    return Object.entries(e.stones).filter(([st, id]) => (have[st] || 0) > 0 && this.speciesById[id]).map(([stone, id]) => ({ stone, id }));
+  }
   /** 진화. 새 종의 데이터를 돌려준다. mesh 교체는 부르는 쪽(main)에서 한다. */
-  evolve(m, zoneName = null) {
+  evolve(m, zoneName = null, stone = null) {
     const e = this.species(m).evolution;
     // 진화 대상이 여럿이면 지금 있는 지역에 맞는 모습으로 (이브이: 불의산 부스터 · 물의길 샤미드 · 번개동굴 쥬피썬더 · 꿈의우주 블래키), 맞는 곳이 아니면 확률대로 (리자몽 → 메가리자몽Y 또는 X)
-    const next = pickEvolution(e, this.speciesById, zoneName);
+    const byStone = stone && e.stones?.[stone] && this.speciesById[e.stones[stone]];
+    const next = byStone || pickEvolution(e, this.speciesById, zoneName); // 이브이: 고른 돌의 모습으로
+    if (byStone) this.onUseStone(stone);
     if (e.mega) this.onUseMega(e.mega); // 메가블럭을 쓴다
     m.speciesId = next.id;
     const bonus = e.mega ? MEGA_BONUS : EVOLVE_BONUS; // 메가 진화는 더 크게 오른다
