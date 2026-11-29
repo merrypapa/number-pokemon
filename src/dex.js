@@ -201,7 +201,7 @@ export class Dex {
     }
     const stones = ctx.getStones?.() || {};
     html += `</div><div class="shop-title">💎 진화의 돌</div><div class="stone-grid">${STONES.map((t) => `<div class="stone-chip${stones[t.id] ? '' : ' none'}"><span class="stone-emoji">${t.emoji}</span><span class="stone-txt"><b>${t.name}</b><small>${t.desc.replace('이브이 → ', '→ ')}</small></span><span class="stone-n">×${stones[t.id] || 0}</span></div>`).join('')}`;
-    html += `</div><div class="shop-note">진화의 돌은 살 수 없고, 반짝이는 수수께끼 상자를 열면 가끔 하나씩 나와. 이브이를 진화시킬 때 어떤 돌을 쓸지 고를 수 있어!</div><div class="ball-rows">`;
+    html += `</div><div class="shop-note">진화의 돌은 살 수 없고, 보물상자(수수께끼 상자) 문제를 맞히면 하나씩 나와. 화면 위 🧭 탐지기와 금빛 빛기둥을 따라가 봐! 이브이를 진화시킬 때 어떤 돌을 쓸지 고를 수 있어!</div><div class="ball-rows">`;
     html += `</div><div class="shop-note">물약은 도감의 내 포켓몬 카드에서 쓰거나, 대결 중 🎒 가방에서 쓸 수 있어. 오박사님·엄마·침대에서는 공짜로 낫는다!</div><div class="ball-rows">`;
     // 아래: 볼마다 설명 한 줄 (어느 ★까지, 어느 지역 포켓몬까지 잘 잡히는지)
     const GRADE_ZONE = { 1: 'forest', 2: 'cave', 3: 'sea', 4: 'volcano', 5: 'space' };
