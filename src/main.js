@@ -44,7 +44,7 @@ import { riverDist } from './sondoong.js';
 import { DuelStage } from './duelstage.js';
 import { Dex } from './dex.js';
 import { Party, friendStats, expFor, expNeed, STARTER_LEVEL, MAX_LEVEL } from './party.js';
-import { ITEMS, ITEM_BY_ID, emptyItems, canUseItem, applyItem } from './items.js';
+import { ITEMS, ITEM_BY_ID, emptyItems, canUseItem, applyItem, STONES, STONE_BY_ID, randomStone } from './items.js';
 import { Quiz } from './quiz.js';
 import { listSaves, loadSave, saveGame, deleteSave, formatWhen } from './save.js';
 import { cloud, validName, validPin } from './cloud.js';
@@ -680,10 +680,12 @@ const ZONE_COUNT = CONQUERABLE.length;
 // ---------- 게임 상태 ----------
 const MAX_BLOCKS = 1000; // 블록 더미 최대 (50개마다 금빛 한 칸으로 뭉치니 1000개까지 모아도 더미가 넘치지 않는다)
 const MEGA_REWARD = 2;  // 메가 포켓몬 한 마리를 잡으면 받는 메가블럭 수 (메가 진화 1번에 1개)
-const state = { name: PLAYER_NAME, admin: false, blocks: 0, megaBlocks: 0, caught: 0, rescued: 0, conquered: {}, caughtCreatures: {}, caughtSpots: { day: '', list: {} }, tutorial: 0, frames: 0, glow: false, dex: {}, glowBlocks: 0, prompt: 0, autosave: 90, returnTo: null, carTold: false, bossDex: {}, rockets: {}, rocketPrize: 0, shrineOpen: {}, chapterV: 1, duelRecord: { w: 0, l: 0, vs: {} }, released: {}, lastWeek: null, lastWk: null, balls: { bronze: 3, silver: 0, gold: 0, master: 0 }, week: weekKey(), wk: emptyWeek(), learn: emptyLearn(), goals: emptyGoals(), school: emptySchool(), items: emptyItems(), tower: { best: 1, chests: {} }, attend: emptyAttend(), masters: {}, dexAll: null, trainer: DEFAULT_TRAINER.id, gym: { day: '', trained: {} }, profQuest: null, profQuests: 0, flyTold: false, shelter: [] }; // shelter: 포켓몬 쉼터에 보낸 종 id (마을 지베르니 정원) // gym: 야외 체육관 훈련 횟수(날짜별) // profQuest: 오박사의 의뢰 { kind, zone, type, need, n, reward, done } // flyTold: 날기 안내를 보여 줬나 // trainer: 고른 주인공 (src/trainers.js, 찰떡 속성) // masters: Lv.50 마스터 타이틀 (종 id → 날짜) // dexAll: 도감을 다 채운 날 (축하는 한 번) // attend: 출석 도장 { last, streak, total } (src/goals.js) // tower.chests: 동굴탑 10층마다 연 보상 상자 // tower: 동굴탑에서 가 본 가장 높은 층 (src/tower.js) // items: 상점에서 산 물약·열매 (src/items.js) // school: 포켓몬 학교 공부·숙제 기록 (src/study.js) // week/wk: 이번 주(ISO 주) 순위표 기록 — 퀴즈 정답·잡기·보스 (src/rank.js) // carTold: 이상해꽃 자동차 안내를 한 번 보여 줬나 // released: 한 번 풀어준 포켓몬 종 (id → true): 같은 종을 또 풀어주면 블록은 안 준다 (경험치는 준다) // rockets: 항복시킨 넘버로켓단 대원 (지역 이름 → true, src/rocket.js) // lastWeek/lastWk: 지난주 기록 (순위 화면에서 이번 주와 견줘 본다) // balls: 넘버볼 재고 (처음엔 브론즈 3개) // returnTo: 연구소 워프 패드로 돌아갈 지역 // glowBlocks: 어두운 곳에서 주운 형광 블록 수
+const state = { name: PLAYER_NAME, admin: false, blocks: 0, megaBlocks: 0, caught: 0, rescued: 0, conquered: {}, caughtCreatures: {}, caughtSpots: { day: '', list: {} }, tutorial: 0, frames: 0, glow: false, dex: {}, glowBlocks: 0, prompt: 0, autosave: 90, returnTo: null, carTold: false, bossDex: {}, rockets: {}, rocketPrize: 0, shrineOpen: {}, chapterV: 1, duelRecord: { w: 0, l: 0, vs: {} }, released: {}, lastWeek: null, lastWk: null, balls: { bronze: 3, silver: 0, gold: 0, master: 0 }, week: weekKey(), wk: emptyWeek(), learn: emptyLearn(), goals: emptyGoals(), school: emptySchool(), items: emptyItems(), tower: { best: 1, chests: {} }, attend: emptyAttend(), masters: {}, dexAll: null, trainer: DEFAULT_TRAINER.id, gym: { day: '', trained: {} }, profQuest: null, profQuests: 0, flyTold: false, shelter: [], stones: {} }; // stones: 진화의 돌 { fire: 1, ... } (수수께끼 상자에서, src/items.js STONES) // shelter: 포켓몬 쉼터에 보낸 종 id (마을 지베르니 정원) // gym: 야외 체육관 훈련 횟수(날짜별) // profQuest: 오박사의 의뢰 { kind, zone, type, need, n, reward, done } // flyTold: 날기 안내를 보여 줬나 // trainer: 고른 주인공 (src/trainers.js, 찰떡 속성) // masters: Lv.50 마스터 타이틀 (종 id → 날짜) // dexAll: 도감을 다 채운 날 (축하는 한 번) // attend: 출석 도장 { last, streak, total } (src/goals.js) // tower.chests: 동굴탑 10층마다 연 보상 상자 // tower: 동굴탑에서 가 본 가장 높은 층 (src/tower.js) // items: 상점에서 산 물약·열매 (src/items.js) // school: 포켓몬 학교 공부·숙제 기록 (src/study.js) // week/wk: 이번 주(ISO 주) 순위표 기록 — 퀴즈 정답·잡기·보스 (src/rank.js) // carTold: 이상해꽃 자동차 안내를 한 번 보여 줬나 // released: 한 번 풀어준 포켓몬 종 (id → true): 같은 종을 또 풀어주면 블록은 안 준다 (경험치는 준다) // rockets: 항복시킨 넘버로켓단 대원 (지역 이름 → true, src/rocket.js) // lastWeek/lastWk: 지난주 기록 (순위 화면에서 이번 주와 견줘 본다) // balls: 넘버볼 재고 (처음엔 브론즈 3개) // returnTo: 연구소 워프 패드로 돌아갈 지역 // glowBlocks: 어두운 곳에서 주운 형광 블록 수
 const party = new Party(speciesById);
 party.megaBlocks = () => state.megaBlocks;
 party.onUseMega = (n) => { state.megaBlocks = Math.max(0, state.megaBlocks - n); refreshHud(); };
+party.stones = () => state.stones || {};
+party.onUseStone = (st) => { state.stones[st] = Math.max(0, (state.stones[st] || 0) - 1); }; // 이브이 진화에 쓴 돌
 party.affinity = () => trainerOf(state.trainer).type; // 찰떡 속성: 공격 1.2배 (party.damage)
 const dex = new Dex(
   creatureData.creatures,
@@ -876,6 +878,7 @@ function addStarter(speciesId) {
 }
 // 진화 연출: 도감을 닫고, 카메라가 포켓몬 앞으로 가서 빛나며 커졌다가 번쩍! 새 모습으로.
 let evo = null; // { t, m, oldSp, sp, oldMesh, newMesh, wasLeader, stage }
+let shelterEvo = false; // 쉼터에서 진화했으면 끝난 뒤 쉼터 포켓몬을 다시 내보낸다
 const evoFlash = document.getElementById('evo-flash'), evoBanner = document.getElementById('evo-banner');
 // 레벨업 연출: 화면 가운데 큰 "LEVEL UP!" 띠 + 색종이 + 별 고리 두 번. 띠는 2.6초 뒤 사라진다
 const lvBanner = document.getElementById('lv-banner');
@@ -927,12 +930,15 @@ function checkDexComplete(silent = false) {
   }
   return true;
 }
-function evolveMember(m) {
+function evolveMember(m, stone = null) {
   if (!party.canEvolve(m) || evo) return;
+  if (party.species(m).evolution?.stones && !stone) { openStonePicker(m); return; } // 이브이: 어떤 돌을 쓸지 먼저 고른다
   state.goals.stats.evolved++; bump('evolve');
   const wasLeader = party.isLeader(m);
   const oldSp = party.species(m), oldMesh = m.mesh;
-  const sp = party.evolve(m, zone?.name); // 지역에 따라 모습이 정해진다 (이브이)
+  const oldId = m.speciesId;
+  const sp = party.evolve(m, zone?.name, stone); // 이브이는 고른 돌의 모습으로
+  { const i = (state.shelter || []).indexOf(oldId); if (i >= 0) { state.shelter[i] = sp.id; shelterEvo = true; } } // 쉼터에 있던 아이는 진화한 모습으로 쉼터에 남는다
   const newMesh = buildDraftMesh(sp);
   m.mesh = newMesh;
   state.dex[sp.id] = (state.dex[sp.id] || 0) + 1;
@@ -998,6 +1004,7 @@ function updateEvolution(dt) {
     refreshHud(); autosave();
     snapCam = true;
     evo = null;
+    if (shelterEvo) { shelterEvo = false; refreshShelter(); }
   }
 }
 dex.bindParty({
@@ -1009,6 +1016,7 @@ dex.bindParty({
   getRockets: () => (SHOW_ROCKETS ? Object.fromEntries(ROCKET_ZONES.map((z) => [z, rocketStatus(z)])) : {}), // (예전 지도 🚨/🏳 — 이제는 getChapters)
   getChapters: () => (SHOW_ROCKETS ? chapterInfo() : {}), // 지도: 지역마다 다음 단계 하나 (👑 → 🚨 → 💠 → 🏅)
   getZoneName: () => zone?.name,
+  atShelter: () => !!(zone?.world?.garden && zone.world.garden.inGarden(player.position.x, player.position.z, -5)), // 쉼터 안(둘레 5m 포함)에서 도감을 열면 ★ 대신 🌸
   inShelter: (m) => (state.shelter || []).includes(m.speciesId), // 🌸 포켓몬 쉼터(마을 지베르니 정원)에 보냈나
   onShelter: (m) => { if (toggleShelter(m)) { sound.click(); say((state.shelter || []).includes(m.speciesId) ? `🌸 ${josa(party.name(m), '이가')} 마을의 포켓몬 쉼터로 놀러 갔어! (${state.shelter.length}/${SHELTER_MAX})` : `🌸 ${josa(party.name(m), '이가')} 쉼터에서 돌아왔어.`, { sec: 4 }); } },
   getHereIds: () => new Set((zone?.creatures || []).filter((c) => c.state !== 'caught' && !c.rocketOf).map((c) => c.data.id)), // 도감 액자의 초록 점: 지금 이 지역에 나와 있는 종
@@ -1021,6 +1029,7 @@ dex.bindParty({
   unlockInfo: (sp) => (sp.unlockedBy ? unlockNeeds(sp).map((id) => { const n = speciesById[id]; return { id, name: n?.name || id, boss: !!n?.boss, zone: n ? (n.boss ? bossZoneOf(n) : n.zone) : null, ok: caughtFor(id) }; }) : null),
   getBalls: () => state.balls,
   getItems: () => state.items,
+  getStones: () => state.stones || {}, // 상점 탭의 진화의 돌
   onBuyItem: (id) => {
     const it = ITEM_BY_ID[id];
     if (!it) return;
@@ -1262,6 +1271,24 @@ function renderShelterPicker() {
     say(n ? `봄이: 🌸 ${n}마리가 쉼터에 들어갔어! 정원 안을 둘러봐. 가까이 가면 💪 훈련도 할 수 있어.` : '봄이: 쉼터가 텅 비었어. 또 보고 싶으면 나한테 말해 줘!', { sec: 6 });
   };
 }
+// 이브이 진화: 어떤 진화의 돌을 쓸지 고르는 화면 (가진 돌만 누를 수 있다)
+function openStonePicker(m) {
+  const e = party.species(m).evolution;
+  const cards = STONES.map((t) => { const id = e.stones?.[t.id], tsp = id && speciesById[id], n = state.stones?.[t.id] || 0, th = tsp && dex.cache.get(tsp.id);
+    return tsp ? `<button class="tp-card${n ? '' : ' out'}" data-stone="${t.id}" ${n ? '' : 'disabled'}><span class="tp-num">${t.emoji}</span><img ${th ? `src="${th.color}"` : 'class="pending"'} data-sp="${tsp.id}" alt=""><b>${tsp.name}</b><small>${t.name} ×${n}</small></button>` : ''; }).join('');
+  duelModalId = null; teamPick = null;
+  duelModalBody.innerHTML = `<div class="team-pick"><div class="menu-title">✨ ${escHtml(party.name(m))} 진화 — 어떤 돌을 쓸까?</div>
+    <div class="menu-sub">돌마다 진화하는 모습이 달라. 쓴 돌은 없어져! 진화의 돌은 수수께끼 상자에서 가끔 나와.</div><div class="tp-grid">${cards}</div></div>`;
+  duelModalBody.querySelectorAll('.tp-card img.pending').forEach((img) => { const sp = speciesById[img.dataset.sp]; if (sp) dex.queueThumb(sp, img, true); });
+  duelModalBody.querySelectorAll('.tp-card[data-stone]').forEach((b) => { b.onclick = () => { closeDuelModal(); evolveMember(m, b.dataset.stone); }; });
+  duelModal.classList.remove('stage'); duelModal.classList.remove('hidden'); input.endFrame?.();
+}
+/** 수수께끼 상자를 열었을 때 가끔(40%) 진화의 돌 하나 (랜덤). 받은 돌을 돌려준다 */
+function chestStone() {
+  if (Math.random() >= 0.4) return null;
+  const t = randomStone(); state.stones[t.id] = (state.stones[t.id] || 0) + 1;
+  return t;
+}
 const GYM_TRAIN_MAX = 3;
 const isWaterSp = (sp) => (sp.type || '노말') === '물' || !!sp.swim; // 물 포켓몬은 연못에서 논다
 function gymSpot(p) { // 집 근처의 새 목표 (땅은 연못 밖, 물은 연못 안)
@@ -1350,7 +1377,7 @@ function clearGymPets() {
 }
 const gymFrustum = new THREE.Frustum(), gymMat = new THREE.Matrix4(), gymSphere = new THREE.Sphere();
 function gymTick(dt) {
-  if (!petsOut()) return;
+  if (!petsOut()) { if (petEvoM) petEvoFor(null); return; }
   if (gymSpawnQ.length) for (let k = zone.world.gym ? (isIOS() ? 5 : 10) : (isIOS() ? 2 : 4); k > 0 && gymSpawnQ.length; k--) placeGymPet(gymSpawnQ.shift()); // 마을은 더 천천히 (원래 무거운 곳) // 한 프레임에 몇 마리씩
   if (!gymPets.length) return;
   const pp = player.position;
@@ -1403,6 +1430,7 @@ function gymTick(dt) {
   if (labP) { const sc = labP.mesh.scale.x || 1, mp = labP.mesh.position; labP.label = petLabel(labP.m); labP.label.position.set(mp.x, 1.1 * sc + 1.0, mp.z); zone.scene.add(labP.label); } // 이름표도 한 프레임에 하나
   if (onDock && closestWater && cwd > 2.6 && closestWater.hop <= 0) { const mp = closestWater.mesh.position, dx = pp.x - mp.x, dz = pp.z - mp.z, d = Math.hypot(dx, dz) || 1; closestWater.target = { x: pp.x - (dx / d) * 2.2, z: pp.z - (dz / d) * 2.2 }; closestWater.wait = 0; }
   if (nearest && !battle.active) offer(`💪 ${party.name(nearest.m)} 훈련하기`, () => trainPet(nearest), '💪\n훈련');
+  petEvoFor(inTown && !battle.active && !evo ? nearest : null); // 쉼터: 훈련 옆에 진화 버튼 (조건이 안 되면 회색)
   // 나무 위 집에서 줄기 가까이 서면 "⬇ 내려가기": 줄기를 타고 미끄러져 내려온다 (올라갈 수 있으면 내려올 수도 있어야지)
   if (pp.y > 3 && !player.descend) { const t = zone.world.treeNear?.(pp.x, pp.z); if (t) offer('⬇ 나무 내려가기', () => { player.descend = { x: t.x, z: t.z }; sound.click(); }, '⬇\n내려가기'); }
 }
@@ -1589,7 +1617,7 @@ function towerCleared() {
   setTimeout(() => say('🌌 동굴탑 10층 정복! 하늘의 문이 열렸어! 특별 보상으로 💠 메가블럭 3개와 마스터볼 2개를 받았어. 하늘의 문으로 들어가면 지하동굴로 내려가.', { sec: 12 }), 2600);
 }
 function switchZone(name, spawn, message) {
-  warpBtn.classList.add('hidden'); warpNpc = null; lessonBtn.classList.add('hidden'); lessonNpc = null; townPetBtn.classList.add('hidden'); townPetNpc = null; // 지역이 바뀌면 안내원 대화도 끝
+  warpBtn.classList.add('hidden'); warpNpc = null; lessonBtn.classList.add('hidden'); lessonNpc = null; townPetBtn.classList.add('hidden'); townPetNpc = null; petEvoFor(null); // 지역이 바뀌면 안내원 대화도 끝
   boardBtn.classList.add('hidden'); boardNpc = null;
   ufoBtn.classList.add('hidden'); ufoNpc = null;
   if (switching || !BUILDERS[name]) return;
@@ -1878,6 +1906,27 @@ boardBtn.onclick = () => {
 const warpBtn = document.getElementById('btn-warp');
 const lessonBtn = document.getElementById('btn-lesson');
 let lessonNpc = null;
+// 쉼터의 진화 버튼: 가까운 포켓몬이 진화 조건을 채웠으면 초록, 아니면 회색 (눌러 보면 무엇이 더 필요한지 알려 준다)
+const petEvoBtn = document.getElementById('btn-pet-evo');
+let petEvoM = null;
+function petEvoFor(p) {
+  const m = p?.m || null, need = m && party.evolveNeed(m);
+  if (!m || !need) { if (petEvoM) { petEvoM = null; petEvoBtn.classList.add('hidden'); } return; }
+  const ok = party.canEvolve(m), key = m.speciesId + ok + m.level;
+  if (petEvoBtn.dataset.key !== key) { petEvoBtn.dataset.key = key; petEvoBtn.textContent = `${need.mega ? '💠' : '✨'} ${party.name(m)} 진화`; petEvoBtn.classList.toggle('off', !ok); }
+  petEvoM = m; petEvoBtn.classList.remove('hidden');
+}
+petEvoBtn.onclick = () => {
+  const m = petEvoM; if (!m) return;
+  if (!party.canEvolve(m)) {
+    const need = party.evolveNeed(m) || {};
+    const why = need.stones ? '진화의 돌이 있어야 해! 수수께끼 상자를 열면 가끔 나와.' : m.level < need.level ? `Lv.${need.level}이 되어야 해 (지금 Lv.${m.level}). 💪 훈련으로 키워 보자!` : need.mega ? `💠 메가블럭이 ${need.mega}개 있어야 해 (지금 ${state.megaBlocks}개).` : '아직 진화할 수 없어.';
+    sound.click(); say(`${josa(party.name(m), '은는')} 아직 진화할 수 없어. ${why}`, { sec: 5 }); return;
+  }
+  petEvoBtn.classList.add('hidden'); petEvoM = null;
+  const p = !party.species(m).evolution?.stones && gymPets.find((q) => q.m === m); if (p) p.mesh.visible = false; // 진화 무대에 오르는 동안 쉼터의 그 아이는 숨긴다
+  evolveMember(m);
+};
 const townPetBtn = document.getElementById('btn-townpets');
 let townPetNpc = null; // 체육관 문 앞의 봄이: 마을로 친구들 불러오기 / 돌려보내기
 townPetBtn.onclick = () => {
@@ -2204,10 +2253,11 @@ function openChest(z, at, boxName) {
     quizResult(true);
     bump('chest');
     const merged = setBlocks(state.blocks + reward, { quiet: true }); // 뭉침 안내는 아래 말풍선에 이어 붙인다
+    const stone = chestStone(); // 가끔 진화의 돌도
     sound.fanfare();
     confetti.burst(100);
     const why = quiz.last?.explain || quiz.last?.hint || '';
-    say(`정답이야! ${boxName} 속에는… ${josa(data.name, '이가')} 들어 있었어 — 블록 ${reward}개!${reward > 10 ? ' 열보다 많아!' : ''} 이제 모두 ${state.blocks}개야. ${why}${merged ? ' ' + merged : ''}`,
+    say(`정답이야! ${boxName} 속에는… ${josa(data.name, '이가')} 들어 있었어 — 블록 ${reward}개!${reward > 10 ? ' 열보다 많아!' : ''}${stone ? ` 그리고 ${stone.emoji} ${stone.name}도 하나 나왔어! (${stone.desc})` : ''} 이제 모두 ${state.blocks}개야. ${why}${merged ? ' ' + merged : ''}`,
       { face: String(reward), sec: merged ? 11 : 8 });
     refreshHud();
     autosave();
@@ -2273,7 +2323,7 @@ function giveExp(L, c) {
     note += ` ⬆ ${party.name(L)} Lv.${r.to}! (❤ ${L.maxHp} · ⚔ ${L.atk})`;
     if (r.learned.length) note += ` 새 기술 ${josa(r.learned.map((s) => s.name).join('·'), '을를')} 배웠어!`;
     if (party.canEvolve(L) && !L.evolveTold) { L.evolveTold = true; note += ` ✨ ${josa(party.name(L), '이가')} 진화할 수 있어! 도감에서 진화!`; }
-  } else { const need = party.evolveNeed(L); if (need && !party.canEvolve(L) && !need.mega) note += ` (Lv.${need.level}이 되면 진화)`; }
+  } else { const need = party.evolveNeed(L); if (need && !party.canEvolve(L) && !need.mega && !need.stones) note += ` (Lv.${need.level}이 되면 진화)`; }
   return note;
 }
 /** 대결에서 이기면 받는 블록: 상대 공격력 × 지역 블록 가치 (보스는 2배).
@@ -2828,7 +2878,7 @@ function buildSaveData() {
     tower: { ...state.tower, chests: { ...state.tower.chests } }, attend: { ...state.attend }, masters: { ...state.masters }, dexAll: state.dexAll || null, trainer: state.trainer,
     returnTo: state.returnTo, grants: { ...(state.grants || {}) },
     carTold: !!state.carTold, flyTold: !!state.flyTold, swimTold: !!state.swimTold, lastRaidZone: state.lastRaidZone || null,
-    gym: { day: state.gym.day, trained: { ...state.gym.trained } }, profQuest: state.profQuest ? { ...state.profQuest } : null, profQuests: state.profQuests || 0, shelter: [...(state.shelter || [])],
+    gym: { day: state.gym.day, trained: { ...state.gym.trained } }, profQuest: state.profQuest ? { ...state.profQuest } : null, profQuests: state.profQuests || 0, shelter: [...(state.shelter || [])], stones: { ...(state.stones || {}) },
     week: state.week, wk: { ...state.wk }, lastWeek: state.lastWeek, lastWk: state.lastWk ? { ...state.lastWk } : null,
     learn: state.learn,
     goals: state.goals,
@@ -3803,6 +3853,7 @@ function applySave(d) {
   state.chapterV = 1;
   { const r = d.duelRecord || {}; state.duelRecord = { w: r.w | 0, l: r.l | 0, vs: {}, ids: Array.isArray(r.ids) ? r.ids.filter((x) => typeof x === 'string').slice(-30) : [] }; for (const [k, v] of Object.entries(r.vs || {})) if (v && typeof v === 'object') state.duelRecord.vs[k] = { n: String(v.n || '').slice(0, 8), w: v.w | 0, l: v.l | 0 }; } // 친구 대결 전적
   state.released = { ...(d.released || {}) };
+  state.stones = {}; for (const t of STONES) if ((d.stones?.[t.id] | 0) > 0) state.stones[t.id] = d.stones[t.id] | 0;
   state.shelter = Array.isArray(d.shelter) ? d.shelter.filter((x) => typeof x === 'string').slice(0, SHELTER_MAX) : []; // 예전 townPets(마을 전체에 모두)는 없앴다
   state.gym = d.gym && d.gym.trained ? { day: d.gym.day || '', trained: { ...d.gym.trained } } : { day: '', trained: {} };
   state.profQuest = d.profQuest && d.profQuest.kind ? { ...d.profQuest } : null; state.profQuests = d.profQuests | 0; state.flyTold = !!d.flyTold; state.swimTold = !!d.swimTold; state.lastRaidZone = d.lastRaidZone || null;

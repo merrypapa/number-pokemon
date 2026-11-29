@@ -23,3 +23,16 @@ export function applyItem(item, m) {
   else m.hp = Math.min(m.maxHp, m.hp + item.heal);
   return m.hp - before;
 }
+
+// 진화의 돌: 이브이가 어떤 모습으로 진화할지 정한다 (수수께끼 상자에서 가끔 하나씩 랜덤으로 나온다, main chestStone). 상점 탭에서 가진 수를 본다
+export const STONES = [
+  { id: 'water', name: '물의돌', emoji: '💧', desc: '이브이 → 샤미드' },
+  { id: 'fire', name: '불꽃의돌', emoji: '🔥', desc: '이브이 → 부스터' },
+  { id: 'thunder', name: '천둥의돌', emoji: '⚡', desc: '이브이 → 쥬피썬더' },
+  { id: 'leaf', name: '리프의돌', emoji: '🍃', desc: '이브이 → 리피아' },
+  { id: 'sun', name: '태양의돌', emoji: '☀️', desc: '이브이 → 에브이' },
+  { id: 'moon', name: '달의돌', emoji: '🌙', desc: '이브이 → 블래키' },
+  { id: 'shiny', name: '빛의돌', emoji: '✨', desc: '이브이 → 님피아' },
+];
+export const STONE_BY_ID = Object.fromEntries(STONES.map((t) => [t.id, t]));
+export const randomStone = () => STONES[Math.floor(Math.random() * STONES.length)];

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { BALLS, GRADES, gradeStars, catchChance, THROW_LEVELS, getThrowLevel, setThrowLevel } from './balls.js';
-import { ITEMS } from './items.js';
+import { ITEMS, STONES } from './items.js';
 import { skillLevel, expNeed, MAX_LEVEL, skillType, skillPP } from './party.js';
 import { buildDraftMesh, dexSizeFactor, bossZoneOf, evoTargets, evoZoneFor } from './creatures.js';
 import { View3D } from './view3d.js';
@@ -194,11 +194,14 @@ export class Dex {
     const lv = getThrowLevel();
     html += `</div><div class="shop-title">🎯 던지기 난이도</div><div class="throw-levels">${THROW_LEVELS.map((l) => `<button data-throw="${l.id}" class="${l.id === lv.id ? 'on' : ''}"><b>${l.emoji} ${l.name}</b><small>${l.desc}</small></button>`).join('')}</div>`;
     html += `<div class="shop-title">🧪 아이템</div><div class="ball-rows">`;
-    for (const it of ITEMS) {
+    for (const it of ITEMS.filter((x) => x.id !== 'potion')) { // 그냥 물약은 상점에서 뺐다 (가진 건 그대로 쓸 수 있다)
       html += `<div class="item-row"><span class="item-emoji">${it.emoji}</span><span><div class="item-name">${it.name}</div><div class="item-desc">${it.desc}</div></span>
         <span class="ball-count">${items[it.id] || 0}<small>개</small></span>
         <button data-item="${it.id}" ${blocks < it.cost ? 'disabled' : ''}>블록 ${it.cost}개로 사기</button></div>`;
     }
+    const stones = ctx.getStones?.() || {};
+    html += `</div><div class="shop-title">💎 진화의 돌</div><div class="stone-grid">${STONES.map((t) => `<div class="stone-chip${stones[t.id] ? '' : ' none'}"><span class="stone-emoji">${t.emoji}</span><span class="stone-txt"><b>${t.name}</b><small>${t.desc.replace('이브이 → ', '→ ')}</small></span><span class="stone-n">×${stones[t.id] || 0}</span></div>`).join('')}`;
+    html += `</div><div class="shop-note">진화의 돌은 살 수 없고, 반짝이는 수수께끼 상자를 열면 가끔 하나씩 나와. 이브이를 진화시킬 때 어떤 돌을 쓸지 고를 수 있어!</div><div class="ball-rows">`;
     html += `</div><div class="shop-note">물약은 도감의 내 포켓몬 카드에서 쓰거나, 대결 중 🎒 가방에서 쓸 수 있어. 오박사님·엄마·침대에서는 공짜로 낫는다!</div><div class="ball-rows">`;
     // 아래: 볼마다 설명 한 줄 (어느 ★까지, 어느 지역 포켓몬까지 잘 잡히는지)
     const GRADE_ZONE = { 1: 'forest', 2: 'cave', 3: 'sea', 4: 'volcano', 5: 'space' };
@@ -449,6 +452,8 @@ export class Dex {
     const places = this.wildPlaces(from).filter((z) => z && z !== '???');
     let who = `${places.length ? `${places.join(' · ')}의 ` : ''}${from.name}`;
     if (!places.length) { let base = from; while (base.evolvedFrom && this.byId[base.evolvedFrom]) base = this.byId[base.evolvedFrom]; if (base !== from) who = `${from.name}(${this.zoneName[base.zone] || ''}의 ${base.name}에서 진화)`; }
+    const stoneId = fe.stones && Object.keys(fe.stones).find((k) => fe.stones[k] === sp.id), stone = stoneId && STONES.find((t) => t.id === stoneId);
+    if (stone) return `${wildAt ? `${wildAt}에서 야생으로 만나거나, ` : ''}${who}에게 ${stone.emoji} ${josa(stone.name, '을를')} 쓰면 진화해 (돌은 수수께끼 상자에서 가끔 나와)`;
     const how = `${fe.level ? `Lv.${fe.level}` : '레벨'}${fe.mega ? ' + 💠 메가블럭' : ''}`;
     const branch = all.length > 1 && tg ? ` (여러 모습 중 하나, ${Math.round((tg.p || 0) * 100)}%)` : '';
     return `${wildAt ? `${wildAt}에서 야생으로 만나거나, ` : '야생에서는 안 나와. '}${who.endsWith(')') ? who + '를' : josa(who, '을를')} ${how}까지 키우면 ${fe.mega ? '도감에서 메가진화' : '진화'}해${branch}`;
@@ -518,10 +523,13 @@ export class Dex {
       return locked ? `<span class="skill-chip locked">${skillIcon(s)} ${s.name}${tyTag} <small>🔒 Lv.${skillLevel(s)}</small></span>` : `<span class="skill-chip">${skillIcon(s)} ${s.name}${tyTag}${rep0 ? ` <small>⚔${party.damage(rep0, s)}</small>` : ''}${ppTag}</span>`;
     }).join('');
     const starTarget = mineAll.find((m) => !party.isFainted(m)) || null;
-    const star = rep0 ? `<button class="view-star${party.isLeader(rep0) ? ' on' : ''}" title="${party.isLeader(rep0) ? '지금 대표 포켓몬' : '대표로 하기'}">${party.isLeader(rep0) ? '★' : '☆'}</button>` : '';
+    // 포켓몬 쉼터에서 도감을 열면 ★(대표) 자리에 🌸: 누르면 쉼터에 나오고, 다시 누르면 들어간다
+    const atShelter = !!(rep0 && ctx.atShelter?.()), inSh = atShelter && ctx.inShelter?.(rep0);
+    const star = !rep0 ? '' : atShelter ? `<button class="view-star flower${inSh ? ' on' : ''}" title="${inSh ? '쉼터에서 노는 중 (누르면 들어가)' : '쉼터에 내보내기'}">🌸</button>`
+      : `<button class="view-star${party.isLeader(rep0) ? ' on' : ''}" title="${party.isLeader(rep0) ? '지금 대표 포켓몬' : '대표로 하기'}">${party.isLeader(rep0) ? '★' : '☆'}</button>`;
     card.innerHTML = `
       <div class="detail-top">
-        <div class="detail-view"><div class="view-wrap">${star}</div><div class="view-hint">${rep0 ? '★ 별을 누르면 대표 · ' : ''}끌어서 돌려 보기</div></div>
+        <div class="detail-view"><div class="view-wrap">${star}</div><div class="view-hint">${rep0 ? (atShelter ? (inSh ? '🌸 쉼터에서 노는 중 · ' : '🌸 꽃을 누르면 쉼터로 · ') : '★ 별을 누르면 대표 · ') : ''}끌어서 돌려 보기</div></div>
         <div class="detail-info">
           <div class="detail-name">${sp.name} <span class="party-type">${sp.type}</span>${sp.boss ? ' <span class="party-badge boss">보스</span>' : ''}${sp.mega ? ' <span class="party-badge mega">✨ 메가</span>' : ''}</div>
           <div class="detail-chips">
@@ -539,7 +547,8 @@ export class Dex {
         </div>
       </div>`;
     const starBtn = card.querySelector('.view-star');
-    if (starBtn && starTarget && !party.isLeader(starTarget)) starBtn.onclick = () => { ctx.onLeader(starTarget); this.render(this.lastCaught || {}); };
+    if (starBtn && atShelter) starBtn.onclick = () => { ctx.onShelter(rep0); this.render(this.lastCaught || {}); };
+    else if (starBtn && starTarget && !party.isLeader(starTarget)) starBtn.onclick = () => { ctx.onLeader(starTarget); this.render(this.lastCaught || {}); };
     // 내 포켓몬 중 이 종: 한 마리씩 줄로 (레벨·경험치·아이템·대표·진화)
     const mine = mineAll;
     if (mine.length) {
@@ -560,9 +569,8 @@ export class Dex {
           <div class="exp-bar"><div style="width:${party.expRatio(m) * 100}%"></div></div>
           <div class="exp-text">${maxed ? '최고 레벨!' : `경험치 ${m.exp || 0} / ${expNeed(m.level)}`}</div>
           <div class="member-actions">
-            ${ITEMS.map((it) => `<button data-act="item:${it.id}" ${(items[it.id] || 0) > 0 && (it.revive ? fainted : !fainted && m.hp < m.maxHp) ? '' : 'disabled'} title="${it.desc}">${it.emoji} ${it.name} <small>×${items[it.id] || 0}</small></button>`).join('')}
+            ${ITEMS.filter((it) => it.id !== 'potion' || (items[it.id] || 0) > 0).map((it) => `<button data-act="item:${it.id}" ${(items[it.id] || 0) > 0 && (it.revive ? fainted : !fainted && m.hp < m.maxHp) ? '' : 'disabled'} title="${it.desc}">${it.emoji} ${it.name} <small>×${items[it.id] || 0}</small></button>`).join('')}
             ${leader || fainted || mine.length < 2 ? '' : '<button data-act="leader" class="btn-leader">☆ 대표</button>'}
-            ${ctx.inShelter ? `<button data-act="shelter" class="btn-shelter${ctx.inShelter(m) ? ' on' : ''}" title="마을의 포켓몬 쉼터(지베르니 정원)에서 놀게 하기">${ctx.inShelter(m) ? '🌸 쉼터에 있어' : '🌸 쉼터로'}</button>` : ''}
             ${evo ? `<button data-act="evolve" class="btn-evolve${evo.mega ? ' mega' : ''}" ${canEvolve ? '' : 'disabled'} title="Lv.${evo.level ?? 16}${evo.mega ? ` · 메가블럭 ${evo.mega}개 필요` : ''}에 진화">${evo.mega ? '💠 메가 진화!' : '✨ 진화!'}</button>` : ''}
             ${evo?.mega ? `<span class="mega-need${(need?.megaNow || 0) >= evo.mega ? ' ok' : ''}">💠 메가블럭 ${need?.megaNow || 0}/${evo.mega}</span>` : ''}
           </div>`;
