@@ -216,6 +216,8 @@ const NPC_MODELS = ['나미.glb', '웅이.glb', '봄이.glb', '리리.glb', '코
 const PICKUP_MODEL = { p_sun: '햇님.glb', p_uranus: '보석.glb', space: '황금빵구.glb' }; // 흰 블록 대신 떠 있는 줍는 것 (태양 햇님 · 천왕성 보석 · 꿈의우주 황금 별)
 // 줍는 것 중 가끔 섞여 나오는 수수께끼 상자. 주우면 블록 대신 숫자블록 친구가 그 자리에서 튀어나온다 (아래 spawnRescue)
 const CHEST_MODEL = { forest: '수수께끼블록.glb', cave: '수수께끼블록.glb', thunder: '수수께끼블록.glb', tower: '수수께끼블록.glb', volcano: '수수께끼블록.glb', hive: '수수께끼블록.glb', sea: '바다보물상자.glb', deepsea: '바다보물상자.glb' };
+for (const k of ['space', ...Object.keys(PLANET_BY_ZONE)]) CHEST_MODEL[k] = '수수께끼블록.glb'; // 꿈의우주와 행성에도 수수께끼 상자
+const CHEST_MIN = 2; // 지역마다 상자는 적어도 두 개 (운이 나쁘면 하나도 없던 곳이 있었다)
 const CHEST_CHANCE = 0.12; // 여덟 개에 하나쯤 — 가끔 만나야 반갑다. 흰 블록이 "블록 한 개"를 눈으로 보여 주는 장치이기도 해서 상자로 다 바꾸지는 않는다
 const ITEM_MODELS = [BALL_MODEL, MASTER_MODEL, /* CUBE_MODEL: 메가큐브를 없애 미리 받지 않는다 */ ...Object.values(PICKUP_MODEL), ...new Set(Object.values(CHEST_MODEL))];
 const modelFiles = [PLAYER_MODEL, CAR_MODEL, ...creatureData.creatures.map((c) => c.model), ...NPC_MODELS, ...ITEM_MODELS];
@@ -329,9 +331,29 @@ function chestChanceAt(z, x, zz) {
   if (d < 0.3) return 0;
   return CHEST_CHANCE * (0.5 + 2 * (d - 0.3) / 0.7);
 }
-function spawnPickup(z, x, zz) {
+// 🧭 보물 탐지기: 이 지역에 남은 상자 중 가장 가까운 것의 거리와 방향(카메라 기준 화살표)을 화면 위에 보여 준다
+const chestHint = document.getElementById('chest-hint');
+let chestHintT = 0;
+function chestHintTick(dt, pp) {
+  chestHintT -= dt; if (chestHintT > 0) return; chestHintT = 0.15;
+  let best = null, bd = Infinity, left = 0;
+  for (const b of zone?.pickups || []) { if (!b.userData.chest) continue; left++; const d = Math.hypot(b.position.x - pp.x, b.position.z - pp.z); if (d < bd) { bd = d; best = b; } }
+  const show = !!best && !battle.active && !duelStage.active && !dex.open && !quiz.open;
+  chestHint.classList.toggle('hidden', !show);
+  if (!show) return;
+  const fwd = camForward(), dx = best.position.x - pp.x, dz = best.position.z - pp.z;
+  const rel = Math.atan2(dx * -fwd.z + dz * fwd.x, dx * fwd.x + dz * fwd.z); // 오른쪽이 + (시계 방향)
+  const near = bd < 12;
+  // 나침반: 바늘(빨간 끝)이 가장 가까운 상자 쪽을 가리킨다 (위 = 내가 보는 앞쪽). 처음 한 번만 만들고 바늘만 돌린다
+  if (!chestHint.firstChild) chestHint.innerHTML = '<span class="cmp"><i class="cmp-n">앞</i><span class="cmp-needle"></span><span class="cmp-dot"></span></span><span class="cmp-txt"><b></b><small></small></span>';
+  chestHint.querySelector('.cmp-needle').style.transform = `rotate(${rel.toFixed(3)}rad)`;
+  const txt = near ? '바로 근처!' : `${Math.round(bd)}m`, sm = `🎁 보물상자 ${left}개`;
+  const B = chestHint.querySelector('.cmp-txt b'), S = chestHint.querySelector('.cmp-txt small'); if (B.textContent !== txt) B.textContent = txt; if (S.textContent !== sm) S.textContent = sm;
+  chestHint.classList.toggle('near', near);
+}
+function spawnPickup(z, x, zz, forceChest = false) {
   let m;
-  const chest = CHEST_MODEL[z.name] && Math.random() < chestChanceAt(z, x, zz) ? CHEST_MODEL[z.name] : null;
+  const chest = CHEST_MODEL[z.name] && (forceChest || Math.random() < chestChanceAt(z, x, zz)) ? CHEST_MODEL[z.name] : null;
   if (chest) { // 수수께끼 상자 (푸른숲·지하동굴·불의산·꿀벌집) / 바다 보물상자 (물의길·심해)
     m = new THREE.Group();
     const draft = new THREE.Group(); draft.add(makeBlockMesh(0xffd43b)); m.add(draft); m.userData.draft = draft;
@@ -631,6 +653,13 @@ function getZone(name) {
     addSpotGlow(z, spawnCreature(z, c.id, spot.x, spot.z), spot);
   }
   for (const [x, zz] of z.world.pickupSpots.slice(0, PICKUP_CAP[name] ?? 16)) spawnPickup(z, x, zz);
+  if (CHEST_MODEL[name]) { // 보물상자는 줍는 블록과 따로 지역마다 CHEST_MIN 개씩, 시작 지점에서 조금 떨어진 곳(바깥쪽 30~80%)에 놓는다
+    // (예전엔 줍는 블록 2~3개 중에서만 가끔 상자가 되어 — 그 자리가 시작 지점 근처면 — 지역에 상자가 하나도 없기 일쑤였다)
+    const key = (x, zz) => `${Math.round(x)},${Math.round(zz)}`, used = new Set(z.pickups.map((b) => key(b.position.x, b.position.z)));
+    const ok = ([x, zz]) => { const d = outwardness(z, x, zz); return d > 0.3 && d < 0.8 && !used.has(key(x, zz)) && !z.terrain.blocked?.(x, zz, z.terrain.height(x, zz)); };
+    const pool = [...z.world.pickupSpots, ...z.world.wildSpots.map(([x, zz]) => [x + 1.8, zz + 1.2])].filter(ok).sort(() => Math.random() - 0.5);
+    for (let n = z.pickups.filter((b) => b.userData.chest).length; n < CHEST_MIN && pool.length; n++) { const [x, zz] = pool.pop(); used.add(key(x, zz)); spawnPickup(z, x, zz, true); }
+  }
   buildShrine(z); // 메가 성역 (정복 전에는 숨어 있다)
   for (const sp of creatureData.creatures.filter((c) => c.zone === z.name && c.unlockedBy)) { // 조건을 채우면 일반 맵에 나타나는 포켓몬 (맨 뒤에 세워야 저장된 번호가 안 밀린다)
     if (megaUnlocked(sp)) spawnUnlocked(z, sp);
@@ -1278,14 +1307,13 @@ function openStonePicker(m) {
     return tsp ? `<button class="tp-card${n ? '' : ' out'}" data-stone="${t.id}" ${n ? '' : 'disabled'}><span class="tp-num">${t.emoji}</span><img ${th ? `src="${th.color}"` : 'class="pending"'} data-sp="${tsp.id}" alt=""><b>${tsp.name}</b><small>${t.name} ×${n}</small></button>` : ''; }).join('');
   duelModalId = null; teamPick = null;
   duelModalBody.innerHTML = `<div class="team-pick"><div class="menu-title">✨ ${escHtml(party.name(m))} 진화 — 어떤 돌을 쓸까?</div>
-    <div class="menu-sub">돌마다 진화하는 모습이 달라. 쓴 돌은 없어져! 진화의 돌은 수수께끼 상자에서 가끔 나와.</div><div class="tp-grid">${cards}</div></div>`;
+    <div class="menu-sub">돌마다 진화하는 모습이 달라. 쓴 돌은 없어져! 진화의 돌은 보물상자에서 나와. 🧭 탐지기를 따라가 봐!</div><div class="tp-grid">${cards}</div></div>`;
   duelModalBody.querySelectorAll('.tp-card img.pending').forEach((img) => { const sp = speciesById[img.dataset.sp]; if (sp) dex.queueThumb(sp, img, true); });
   duelModalBody.querySelectorAll('.tp-card[data-stone]').forEach((b) => { b.onclick = () => { closeDuelModal(); evolveMember(m, b.dataset.stone); }; });
   duelModal.classList.remove('stage'); duelModal.classList.remove('hidden'); input.endFrame?.();
 }
-/** 수수께끼 상자를 열었을 때 가끔(40%) 진화의 돌 하나 (랜덤). 받은 돌을 돌려준다 */
-function chestStone() {
-  if (Math.random() >= 0.4) return null;
+/** 수수께끼 상자 문제를 맞히면 진화의 돌 하나 (랜덤). 받은 돌을 돌려준다 */
+function chestStone() { // 상자 문제를 맞히면 늘 하나 (예전 40%)
   const t = randomStone(); state.stones[t.id] = (state.stones[t.id] || 0) + 1;
   return t;
 }
@@ -1617,6 +1645,7 @@ function towerCleared() {
   setTimeout(() => say('🌌 동굴탑 10층 정복! 하늘의 문이 열렸어! 특별 보상으로 💠 메가블럭 3개와 마스터볼 2개를 받았어. 하늘의 문으로 들어가면 지하동굴로 내려가.', { sec: 12 }), 2600);
 }
 function switchZone(name, spawn, message) {
+  chestHint.classList.add('hidden'); // 새 지역의 상자로 다시 잰다
   warpBtn.classList.add('hidden'); warpNpc = null; lessonBtn.classList.add('hidden'); lessonNpc = null; townPetBtn.classList.add('hidden'); townPetNpc = null; petEvoFor(null); // 지역이 바뀌면 안내원 대화도 끝
   boardBtn.classList.add('hidden'); boardNpc = null;
   ufoBtn.classList.add('hidden'); ufoNpc = null;
@@ -1920,7 +1949,7 @@ petEvoBtn.onclick = () => {
   const m = petEvoM; if (!m) return;
   if (!party.canEvolve(m)) {
     const need = party.evolveNeed(m) || {};
-    const why = need.stones ? '진화의 돌이 있어야 해! 수수께끼 상자를 열면 가끔 나와.' : m.level < need.level ? `Lv.${need.level}이 되어야 해 (지금 Lv.${m.level}). 💪 훈련으로 키워 보자!` : need.mega ? `💠 메가블럭이 ${need.mega}개 있어야 해 (지금 ${state.megaBlocks}개).` : '아직 진화할 수 없어.';
+    const why = need.stones ? '진화의 돌이 있어야 해! 보물상자 문제를 맞히면 나와 — 🧭 탐지기를 따라가 봐.' : m.level < need.level ? `Lv.${need.level}이 되어야 해 (지금 Lv.${m.level}). 💪 훈련으로 키워 보자!` : need.mega ? `💠 메가블럭이 ${need.mega}개 있어야 해 (지금 ${state.megaBlocks}개).` : '아직 진화할 수 없어.';
     sound.click(); say(`${josa(party.name(m), '은는')} 아직 진화할 수 없어. ${why}`, { sec: 5 }); return;
   }
   petEvoBtn.classList.add('hidden'); petEvoM = null;
@@ -2253,7 +2282,7 @@ function openChest(z, at, boxName) {
     quizResult(true);
     bump('chest');
     const merged = setBlocks(state.blocks + reward, { quiet: true }); // 뭉침 안내는 아래 말풍선에 이어 붙인다
-    const stone = chestStone(); // 가끔 진화의 돌도
+    const stone = chestStone(); // 진화의 돌도 하나
     sound.fanfare();
     confetti.burst(100);
     const why = quiz.last?.explain || quiz.last?.hint || '';
@@ -3955,11 +3984,14 @@ function frame() {
     if (input.wasPressed('cancel')) closePlanetPopup();
   } else if (battle.active) {
     battle.update(dt);
+    chestHint.classList.add('hidden');
   } else if (duelStage.active) {
     duelStage.update(dt); placeDuelTags();
+    chestHint.classList.add('hidden');
     if (input.wasPressed('cancel')) leaveDuelStage('무대에서 내려왔어. 자리에 다시 올라서면 이어서 할 수 있어!');
   } else if (ride) {
     updateRide(dt);
+    chestHint.classList.add('hidden');
   } else if (!switching) {
     // 카메라 회전: 화면 드래그 또는 Q/R
     const look = input.takeLook();
@@ -4121,6 +4153,7 @@ function frame() {
       break;
     }
 
+    chestHintTick(dt, pp); // 🧭 보물 탐지기
     // ----- 블록 줍기 -----
     for (let i = zone.pickups.length - 1; i >= 0; i--) {
       const b = zone.pickups[i];
