@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { instantiate, onModelLoaded } from './models.js';
+import { instantiate, onModelLoaded, requestModel } from './models.js';
 import { buildNumberblockMesh } from './numberblocks.js';
 import { PLAYER_MODEL, PLAYER_HEIGHT } from './player.js';
 
@@ -53,7 +53,7 @@ export function buildIntro(creatures) {
   const withModels = creatures.filter((c) => c.model && c.starter); // 시작 포켓몬 넷만 (가볍게)
   const slots = [[-2.3, 0.8], [2.3, 0.8], [-4.2, -0.9], [4.2, -0.9]];
   let disposed = false, placed = 0;
-  const place = (file, x0, z0, height, phase) => onModelLoaded(file, () => {
+  const place = (file, x0, z0, height, phase) => { requestModel(file); return onModelLoaded(file, () => {
     if (disposed) return;
     const m = instantiate(file);
     if (!m) return;
@@ -63,7 +63,7 @@ export function buildIntro(creatures) {
     m.rotation.y = Math.atan2(-x, 12 - z) * 0.6; // 살짝 카메라 쪽을 보게
     scene.add(m);
     actors.push({ mesh: m, x, z, phase, height, baseRot: m.rotation.y, pop: 0 }); // 도착한 순서대로 "뿅" 등장
-  });
+  }); };
   place(PLAYER_MODEL, 0, 1.4, PLAYER_HEIGHT, 0);
   withModels.forEach((c, i) => place(c.model, null, null, 1.2, i + 1));
 

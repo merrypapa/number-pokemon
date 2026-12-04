@@ -3,6 +3,7 @@ import { BALLS, GRADES, gradeStars, catchChance, THROW_LEVELS, getThrowLevel, se
 import { ITEMS, STONES } from './items.js';
 import { skillLevel, expNeed, MAX_LEVEL, skillType, skillPP } from './party.js';
 import { buildDraftMesh, dexSizeFactor, bossZoneOf, evoTargets, evoZoneFor } from './creatures.js';
+import { modelPending, onModelLoaded, requestModel } from './models.js';
 import { View3D } from './view3d.js';
 import { renderToCanvas } from './offscreen.js';
 import { colorForCount } from './palette.js';
@@ -135,6 +136,11 @@ export class Dex {
     const silhouette = c.toDataURL();
     this.scene.remove(mesh);
     const out = { color, silhouette };
+    // 모델을 아직 안 받았으면(포켓몬 모델은 처음 쓰일 때 받는다) 지금 그림은 임시 도형 — 기억하지 않고, 모델이 오면 도감을 다시 그린다
+    if (sp.model && modelPending(sp.model)) {
+      if (!(this.waitModel ||= new Set()).has(sp.model)) { this.waitModel.add(sp.model); onModelLoaded(sp.model, () => { this.waitModel.delete(sp.model); this.modelArrived(); }); requestModel(sp.model); }
+      return out;
+    }
     this.cache.set(sp.id, out);
     return out;
   }
@@ -152,6 +158,7 @@ export class Dex {
       if (!img.isConnected) continue; // 그 사이 다른 페이지로 넘어갔다
       const t = this.thumbs(sp);
       if (t) { img.src = known ? t.color : t.silhouette; img.classList.remove('pending'); }
+      if (sp.model && modelPending(sp.model)) (this.pendingImgs ||= []).push({ sp, img, known }); // 임시 도형 그림 — 모델이 오면 이 칸만 다시 그린다
     }
     if (this.thumbQueue.length) this.thumbTimer = requestAnimationFrame(() => this.pumpThumbs());
   }
@@ -403,6 +410,15 @@ export class Dex {
   // 이제 칩은 이름부터 바로 띄우고, 그림은 화면에 보이는 칩부터 한 프레임에 조금씩(queueThumb) 채운다.
   // 포켓몬을 고를 때는 줄을 다시 만들지 않고 선택 테두리만 옮긴다 (파티·대표·기절이 바뀌었을 때만 다시 만든다).
   clearThumbs() { this.cache.clear(); this.membersSig = null; }
+  /** 기다리던 모델이 왔다: 도감이 열려 있으면 잠시 뒤(여러 개가 몰려와도 한 번) 다시 그린다 */
+  modelArrived() { // 도감 전체를 다시 그리지 않고(누르던 버튼이 사라지지 않게) 임시 그림이었던 칸만 바꿔 끼운다
+    clearTimeout(this.arriveT);
+    this.arriveT = setTimeout(() => {
+      const keep = [];
+      for (const e of this.pendingImgs || []) { if (!e.img.isConnected) continue; if (modelPending(e.sp.model)) keep.push(e); else this.queueThumb(e.sp, e.img, e.known); }
+      this.pendingImgs = keep;
+    }, 300);
+  }
   renderMembers() {
     const ctx = this.partyCtx;
     if (!ctx) { this.membersEl.innerHTML = ''; return; }

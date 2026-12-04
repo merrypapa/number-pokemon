@@ -220,7 +220,9 @@ for (const k of ['space', ...Object.keys(PLANET_BY_ZONE)]) CHEST_MODEL[k] = '수
 const CHEST_MIN = 2; // 지역마다 상자는 적어도 두 개 (운이 나쁘면 하나도 없던 곳이 있었다)
 const CHEST_CHANCE = 0.12; // 여덟 개에 하나쯤 — 가끔 만나야 반갑다. 흰 블록이 "블록 한 개"를 눈으로 보여 주는 장치이기도 해서 상자로 다 바꾸지는 않는다
 const ITEM_MODELS = [BALL_MODEL, MASTER_MODEL, /* CUBE_MODEL: 메가큐브를 없애 미리 받지 않는다 */ ...Object.values(PICKUP_MODEL), ...new Set(Object.values(CHEST_MODEL))];
-const modelFiles = [PLAYER_MODEL, CAR_MODEL, ...creatureData.creatures.map((c) => c.model), ...NPC_MODELS, ...ITEM_MODELS];
+// 시작할 때 받는 것은 꼭 필요한 것만 (주인공·차·사람·볼·상자, 시작 포켓몬). 다른 포켓몬 모델은 처음 화면에 나올 때 받는다 (src/models.js requestModel) — 아이폰이 모두 받다가 꺼졌다
+const modelFiles = [PLAYER_MODEL, CAR_MODEL, ...creatureData.creatures.filter((c) => c.starter).map((c) => c.model), ...NPC_MODELS, ...ITEM_MODELS];
+const allModelFiles = [...new Set([...modelFiles, ...creatureData.creatures.map((c) => c.model)].filter(Boolean))];
 const loadingEl = document.getElementById('title-loading');
 let updatingNow = false; // 새 버전으로 바꾸는 중(곧 새로고침): 불러오기 숫자 대신 그 안내를 보여 준다 — 숫자가 올라가다 1부터 다시 세는 게 왜인지 아이가 궁금해했다
 preloadModels(modelFiles, (done, total) => {
@@ -542,11 +544,13 @@ function buildShrine(z) {
 /** 조건 포켓몬(메가리자몽X·리자풀·뮤 …)을 잡을 수 있게 됐나: unlockedBy 종을 이미 잡았으면 열린다 (배열이면 그 종을 모두 잡아야 한다 — 뮤는 행성 보스 열 마리) */
 function unlockNeeds(sp) { return Array.isArray(sp.unlockedBy) ? sp.unlockedBy : [sp.unlockedBy]; }
 function caughtFor(id) { const sp = speciesById[id]; return sp?.boss ? ((state.bossDex[id] || 0) > 0 || !!state.conquered[bossZoneOf(sp)]) : (state.dex[id] || 0) > 0; } // 보스로 잡은 기록이 없는 옛 저장이라도 그 지역을 정복했으면(=보스를 잡았으면) 센다 // 보스 모습이 있는 종은 보스로 잡아야 센다 (야생 꼬마돌은 안 됨)
+/** 지금 내 포켓몬 중에 이 종이 있나 (도감에 한 번 올랐는지가 아니라) */
+function ownsSpecies(id) { return party.members.some((m) => m.speciesId === id); }
 function megaUnlocked(sp) { return unlockNeeds(sp).every(caughtFor); }
 /** 그 포켓몬을 지역의 빈 자리에 세운다 (성역이 아니라 일반 맵) */
 function spawnUnlocked(z, sp) {
   if (z.creatures.some((c) => c.data.id === sp.id && c.state !== 'caught')) return null; // 이미 서 있으면 (잘못 '잡힌' 상태로 남은 것은 다시 세운다)
-  if ((state.dex[sp.id] || 0) > 0) return null; // 이미 잡았으면 다시 나오지 않는다
+  if (ownsSpecies(sp.id)) return null; // 지금 내 포켓몬 중에 있으면 다시 나오지 않는다 (진화시켜 없어졌으면 다시 나온다 — 라티아스를 메가진화시키고 나서 다시 잡고 싶다고 해서)
   const spots = (z.world.wildSpots || []).filter(([x, zz]) => !z.creatures.some((c) => Math.hypot(c.home.x - x, c.home.z - zz) < 6));
   const all = spots.length ? spots : (z.world.wildSpots || []);
   const spot = all[Math.floor(Math.random() * all.length)] || [z.world.spawn.x + 10, z.world.spawn.z + 10];
@@ -778,7 +782,7 @@ function sitDown() {
   sound.click();
   study.show();
 }
-for (const f of modelFiles) onModelLoaded(f, () => { dex.clearThumbs(); renderStarter(); if (party.leader) refreshHud(); }); // 모델이 오면 도감/선택 그림도 새로
+for (const f of allModelFiles) onModelLoaded(f, () => { dex.clearThumbs(); renderStarter(); if (party.leader) refreshHud(); }); // 모델이 오면 도감/선택 그림도 새로
 
 // 주운 블록은 주인공 바로 뒤에 숫자블록 캐릭터로 쌓인다.
 const myStack = { mesh: null, pop: 0 };
@@ -1202,7 +1206,7 @@ function applyZoneEnv() {
   zone.world.refreshPads?.(state.tower.best); // 동굴탑 바닥의 워프 패드 (가 본 10층 단위까지)
   // 조건을 채웠는데 어떤 이유로든 아직 안 세워진 특별 포켓몬이 있으면 지금 세운다 (지역이 만들어진 뒤에 조건이 채워졌거나 옛 저장)
   for (const sp of creatureData.creatures.filter((c) => c.zone === zone.name && c.unlockedBy)) {
-    if (megaUnlocked(sp) && !(state.dex[sp.id] > 0) && !zone.creatures.some((c) => c.data.id === sp.id && c.state !== 'caught')) spawnUnlocked(zone, sp);
+    if (megaUnlocked(sp) && !ownsSpecies(sp.id) && !zone.creatures.some((c) => c.data.id === sp.id && c.state !== 'caught')) spawnUnlocked(zone, sp);
   }
   const legend = legendHere(); // 조건을 채워 나타난 특별 포켓몬이 이 지역에 있으면 알려 준다 (전설 먼저)
   if (legend) queueSay(`✨ ${josa(legend.data.name, '이가')} 이 지역 어딘가에 있어! 발밑에 금빛 고리가 있는 포켓몬을 찾아봐.`, { sec: 7 });
