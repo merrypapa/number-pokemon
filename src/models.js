@@ -3,7 +3,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as skeletonClone } from 'three/addons/utils/SkeletonUtils.js';
 
 // assets/models/ 안의 .glb 파일을 불러와 드래프트 도형 대신 쓰는 모듈.
-// - preloadModels(files): 게임 시작 전에 한 번에 받아 둔다. 없는 파일(404)은 조용히 건너뛴다.
+// - preloadModels(files): 꼭 필요한 것만 시작 전에 받아 둔다. 포켓몬 모델은 처음 쓰일 때 requestModel 로 받는다. 없는 파일(404)은 조용히 건너뛴다.
 // - instantiate(file): 받아 둔 모델을 복제해서 돌려준다 (없으면 null → 드래프트 도형 유지).
 // 규격: 발바닥 원점, 앞 +Z(이 게임의 드래프트 캐릭터와 같은 방향), 높이 약 1m. 크기가 달라도 여기서 높이 1m 로 자동 보정한다.
 
@@ -21,29 +21,69 @@ export function onModelLoaded(file, cb) {
   waiting.get(file).push(cb);
 }
 
+// 아이폰이 자꾸 꺼지던 문제: 시작할 때 모델 180개(69MB, 1024² 그림 180장)를 한꺼번에 받아 모두 메모리에 올려 두었다.
+// 이제 시작할 때는 꼭 필요한 것(주인공·사람·볼·상자 등)만 받고, 포켓몬 모델은 그 포켓몬이 처음 화면에 나올 때(swapDraftWithModel) 받는다.
+// 한 번에 4개씩만 받고, 아이폰·아이패드에서는 그림을 줄여(폰 512², 패드 768²) 메모리를 1/4~1/2 로 쓴다.
+const IS_IOS = typeof navigator !== 'undefined' && (/iP(hone|od|ad)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
+const TEX_MAX = IS_IOS ? (Math.min(screen.width, screen.height) < 700 ? 512 : 768) : 0; // 0 = 줄이지 않음
+const MAX_LOADING = 4;
+const inflight = new Map(); // file -> Promise
+const queue = [];
+let active = 0;
+function shrinkTextures(root) {
+  if (!TEX_MAX) return;
+  const seen = new Set();
+  root.traverse((o) => {
+    if (!o.isMesh) return;
+    for (const m of [].concat(o.material)) for (const k of ['map', 'emissiveMap', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap']) {
+      const t = m?.[k], img = t?.image;
+      if (!t || seen.has(t) || !img || !(img.width > TEX_MAX)) continue;
+      seen.add(t);
+      const c = document.createElement('canvas'); c.width = c.height = TEX_MAX;
+      c.getContext('2d').drawImage(img, 0, 0, TEX_MAX, TEX_MAX);
+      t.image = c; t.needsUpdate = true; // 원래 큰 그림은 버려진다
+      img.close?.(); // ImageBitmap 이면 바로 메모리를 돌려준다
+    }
+  });
+}
+function pump() {
+  while (active < MAX_LOADING && queue.length) {
+    const { file, resolve } = queue.shift();
+    active++;
+    loader.loadAsync(MODEL_DIR + file).then((gltf) => {
+      normalize(gltf.scene);
+      shrinkTextures(gltf.scene);
+      loaded.set(file, { scene: gltf.scene, animations: gltf.animations || [] });
+    }).catch((e) => {
+      loaded.set(file, null);
+      console.warn(`[models] ${file} 을(를) 불러오지 못해 드래프트 도형을 씁니다.`, e?.message || e);
+    }).finally(() => {
+      active--; inflight.delete(file);
+      const cbs = waiting.get(file) || []; waiting.delete(file);
+      if (loaded.get(file)) for (const cb of cbs) { try { cb(); } catch (err) { console.warn(err); } }
+      resolve(); pump();
+    });
+  }
+}
+/** 모델을 받아 달라고 한다 (이미 받았거나 받는 중이면 그것을 기다린다) */
+export function requestModel(file) {
+  if (!file) return Promise.resolve();
+  if (loaded.has(file)) return Promise.resolve();
+  if (inflight.has(file)) return inflight.get(file);
+  const p = new Promise((resolve) => queue.push({ file, resolve }));
+  inflight.set(file, p); pump();
+  return p;
+}
 export function preloadModels(files, onProgress) {
   const list = [...new Set(files.filter(Boolean))];
   let done = 0;
   onProgress?.(0, list.length);
-  return Promise.all(list.map(async (file) => {
-    if (!loaded.has(file)) {
-      try {
-        const gltf = await loader.loadAsync(MODEL_DIR + file);
-        normalize(gltf.scene);
-        loaded.set(file, { scene: gltf.scene, animations: gltf.animations || [] });
-        console.info(`[models] ${file} 불러옴`);
-        for (const cb of waiting.get(file) || []) cb();
-      } catch (e) {
-        loaded.set(file, null);
-        console.warn(`[models] ${file} 을(를) 불러오지 못해 드래프트 도형을 씁니다.`, e?.message || e);
-      }
-      waiting.delete(file);
-    }
-    onProgress?.(++done, list.length);
-  }));
+  return Promise.all(list.map((file) => requestModel(file).then(() => onProgress?.(++done, list.length))));
 }
 
 export function hasModel(file) { return !!(file && loaded.get(file)); }
+/** 아직 받지 않은(또는 받는 중인) 모델인가 — 받다가 실패한 모델은 아니다 */
+export function modelPending(file) { return !!file && !loaded.has(file); }
 
 // 발바닥이 y=0, 가운데가 x/z=0, 높이 1m 가 되도록 맞춘다.
 function normalize(root) {
@@ -178,6 +218,7 @@ export function swapDraftWithModel(group, file, { scale = 1, onSwap } = {}) {
   };
   if (hasModel(file)) { doSwap(false); return true; }
   onModelLoaded(file, () => { if (!group.userData.model) doSwap(true); });
+  requestModel(file); // 처음 쓰일 때 받는다
   return false;
 }
 

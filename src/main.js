@@ -220,7 +220,9 @@ for (const k of ['space', ...Object.keys(PLANET_BY_ZONE)]) CHEST_MODEL[k] = '수
 const CHEST_MIN = 2; // 지역마다 상자는 적어도 두 개 (운이 나쁘면 하나도 없던 곳이 있었다)
 const CHEST_CHANCE = 0.12; // 여덟 개에 하나쯤 — 가끔 만나야 반갑다. 흰 블록이 "블록 한 개"를 눈으로 보여 주는 장치이기도 해서 상자로 다 바꾸지는 않는다
 const ITEM_MODELS = [BALL_MODEL, MASTER_MODEL, /* CUBE_MODEL: 메가큐브를 없애 미리 받지 않는다 */ ...Object.values(PICKUP_MODEL), ...new Set(Object.values(CHEST_MODEL))];
-const modelFiles = [PLAYER_MODEL, CAR_MODEL, ...creatureData.creatures.map((c) => c.model), ...NPC_MODELS, ...ITEM_MODELS];
+// 시작할 때 받는 것은 꼭 필요한 것만 (주인공·차·사람·볼·상자, 시작 포켓몬). 다른 포켓몬 모델은 처음 화면에 나올 때 받는다 (src/models.js requestModel) — 아이폰이 모두 받다가 꺼졌다
+const modelFiles = [PLAYER_MODEL, CAR_MODEL, ...creatureData.creatures.filter((c) => c.starter).map((c) => c.model), ...NPC_MODELS, ...ITEM_MODELS];
+const allModelFiles = [...new Set([...modelFiles, ...creatureData.creatures.map((c) => c.model)].filter(Boolean))];
 const loadingEl = document.getElementById('title-loading');
 let updatingNow = false; // 새 버전으로 바꾸는 중(곧 새로고침): 불러오기 숫자 대신 그 안내를 보여 준다 — 숫자가 올라가다 1부터 다시 세는 게 왜인지 아이가 궁금해했다
 preloadModels(modelFiles, (done, total) => {
@@ -778,7 +780,7 @@ function sitDown() {
   sound.click();
   study.show();
 }
-for (const f of modelFiles) onModelLoaded(f, () => { dex.clearThumbs(); renderStarter(); if (party.leader) refreshHud(); }); // 모델이 오면 도감/선택 그림도 새로
+for (const f of allModelFiles) onModelLoaded(f, () => { dex.clearThumbs(); renderStarter(); if (party.leader) refreshHud(); }); // 모델이 오면 도감/선택 그림도 새로
 
 // 주운 블록은 주인공 바로 뒤에 숫자블록 캐릭터로 쌓인다.
 const myStack = { mesh: null, pop: 0 };
