@@ -544,11 +544,13 @@ function buildShrine(z) {
 /** 조건 포켓몬(메가리자몽X·리자풀·뮤 …)을 잡을 수 있게 됐나: unlockedBy 종을 이미 잡았으면 열린다 (배열이면 그 종을 모두 잡아야 한다 — 뮤는 행성 보스 열 마리) */
 function unlockNeeds(sp) { return Array.isArray(sp.unlockedBy) ? sp.unlockedBy : [sp.unlockedBy]; }
 function caughtFor(id) { const sp = speciesById[id]; return sp?.boss ? ((state.bossDex[id] || 0) > 0 || !!state.conquered[bossZoneOf(sp)]) : (state.dex[id] || 0) > 0; } // 보스로 잡은 기록이 없는 옛 저장이라도 그 지역을 정복했으면(=보스를 잡았으면) 센다 // 보스 모습이 있는 종은 보스로 잡아야 센다 (야생 꼬마돌은 안 됨)
+/** 지금 내 포켓몬 중에 이 종이 있나 (도감에 한 번 올랐는지가 아니라) */
+function ownsSpecies(id) { return party.members.some((m) => m.speciesId === id); }
 function megaUnlocked(sp) { return unlockNeeds(sp).every(caughtFor); }
 /** 그 포켓몬을 지역의 빈 자리에 세운다 (성역이 아니라 일반 맵) */
 function spawnUnlocked(z, sp) {
   if (z.creatures.some((c) => c.data.id === sp.id && c.state !== 'caught')) return null; // 이미 서 있으면 (잘못 '잡힌' 상태로 남은 것은 다시 세운다)
-  if ((state.dex[sp.id] || 0) > 0) return null; // 이미 잡았으면 다시 나오지 않는다
+  if (ownsSpecies(sp.id)) return null; // 지금 내 포켓몬 중에 있으면 다시 나오지 않는다 (진화시켜 없어졌으면 다시 나온다 — 라티아스를 메가진화시키고 나서 다시 잡고 싶다고 해서)
   const spots = (z.world.wildSpots || []).filter(([x, zz]) => !z.creatures.some((c) => Math.hypot(c.home.x - x, c.home.z - zz) < 6));
   const all = spots.length ? spots : (z.world.wildSpots || []);
   const spot = all[Math.floor(Math.random() * all.length)] || [z.world.spawn.x + 10, z.world.spawn.z + 10];
@@ -1204,7 +1206,7 @@ function applyZoneEnv() {
   zone.world.refreshPads?.(state.tower.best); // 동굴탑 바닥의 워프 패드 (가 본 10층 단위까지)
   // 조건을 채웠는데 어떤 이유로든 아직 안 세워진 특별 포켓몬이 있으면 지금 세운다 (지역이 만들어진 뒤에 조건이 채워졌거나 옛 저장)
   for (const sp of creatureData.creatures.filter((c) => c.zone === zone.name && c.unlockedBy)) {
-    if (megaUnlocked(sp) && !(state.dex[sp.id] > 0) && !zone.creatures.some((c) => c.data.id === sp.id && c.state !== 'caught')) spawnUnlocked(zone, sp);
+    if (megaUnlocked(sp) && !ownsSpecies(sp.id) && !zone.creatures.some((c) => c.data.id === sp.id && c.state !== 'caught')) spawnUnlocked(zone, sp);
   }
   const legend = legendHere(); // 조건을 채워 나타난 특별 포켓몬이 이 지역에 있으면 알려 준다 (전설 먼저)
   if (legend) queueSay(`✨ ${josa(legend.data.name, '이가')} 이 지역 어딘가에 있어! 발밑에 금빛 고리가 있는 포켓몬을 찾아봐.`, { sec: 7 });
