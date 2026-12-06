@@ -789,22 +789,38 @@ export class Battle {
     const pw = L.power ?? 1.2, strong = vy > pw || (vy > pw * 0.67 && e.clientY - ty < 220); // 너무 약하면 앞에 떨어진다 (멀리 있을수록 세게)
     const hit = strong && Math.abs(px - tx) <= tol;
     const s = this.ringScale || 1, timing = s < 0.45 ? ['엑설런트!', 20] : s < 0.65 ? ['그레이트!', 10] : s < 0.85 ? ['나이스!', 5] : null;
+    // 3D 공은 손가락을 뗀 자리에서 출발한다 (예전엔 늘 화면 오른쪽 아래 같은 자리에서 상대 쪽으로 날아가, 어떻게 던져도 왼쪽으로 가는 것처럼 보였다)
+    A.release = { x: e.clientX, y: e.clientY, px, ty };
     if (!hit) return this.aimMiss(px > tx ? 1 : -1, strong);
     const bonus = (timing ? timing[1] : 0) + (A.curve ? 10 : 0);
     this.throwBonus = bonus;
     const spec = A.spec, curve = A.curve, curveDir = A.curveDir || 1;
     this.endAim();
     if (bonus) this.showBanner(`${timing ? timing[0] : ''}${curve ? ' 커브볼!' : ''} +${bonus}%`.trim());
-    this.throwBall(spec.id, { curve, curveDir, keepBonus: true });
+    this.throwBall(spec.id, { curve, curveDir, keepBonus: true, from: this.releasePoint(A.release) });
   }
+  /** 화면 좌표(x, y)를 카메라에서 depth 만큼 떨어진 3D 점으로 */
+  screenToWorld(x, y, depth) {
+    this.camera.updateMatrixWorld();
+    const v = new THREE.Vector3((x / window.innerWidth) * 2 - 1, -(y / window.innerHeight) * 2 + 1, 0.5).unproject(this.camera);
+    return v.sub(this.camera.position).normalize().multiplyScalar(depth).add(this.camera.position);
+  }
+  /** 손가락을 뗀 자리 (카메라 앞 1.6m). 없으면 예전 던지는 자리 */
+  releasePoint(r) { return r ? this.screenToWorld(r.x, r.y, 1.6) : this.throwFrom.clone(); }
   aimMiss(side, strong) {
     const A = this.aim; A.busy = true;
     this.tballEl.style.bottom = '-30%'; this.tballEl.style.top = 'auto';
     // 3D 로도 볼이 상대 옆으로 빗나가 떨어진다 (볼은 줄지 않는다)
-    const ball = makeBall(A.spec.color, A.spec), perp = new THREE.Vector3(this.dir.z, 0, -this.dir.x);
-    const to = this.targetPoint().clone().addScaledVector(perp, side * 1.8).addScaledVector(this.dir, strong ? 0.8 : -1.6);
+    // 손가락이 향한 쪽 그대로 빗나간다: 상대 깊이에서 화면의 그 가로 위치(px)로 떨어진다 (약하면 앞에)
+    const ball = makeBall(A.spec.color, A.spec), r = A.release, from = this.releasePoint(r), tp = this.targetPoint();
+    let to;
+    if (r) {
+      const W = window.innerWidth, x = Math.max(-0.2 * W, Math.min(1.2 * W, r.px));
+      to = this.screenToWorld(x, r.ty, tp.distanceTo(this.camera.position));
+      if (!strong) to.lerp(from, 0.45);
+    } else to = tp.clone().addScaledVector(new THREE.Vector3(this.dir.z, 0, -this.dir.x), side * 1.8).addScaledVector(this.dir, strong ? 0.8 : -1.6);
     to.y = this.groundY(to.x, to.z) + 0.2;
-    this.scene.add(ball); this.flying.push({ mesh: ball, from: this.throwFrom.clone(), to, t: 0, dur: 0.75, kind: 'miss', arc: strong ? 1.4 : 0.8 });
+    this.scene.add(ball); this.flying.push({ mesh: ball, from, to, t: 0, dur: 0.75, kind: 'miss', arc: strong ? 1.4 : 0.8 });
     this.sound.throw_();
     this.msgEl.textContent = strong ? '아깝다, 옆으로 빗나갔어! 볼은 그대로야. 다시 던져 봐!' : '너무 약했어! 앞에 떨어졌어. 볼은 그대로야.';
     setTimeout(() => { if (this.aim === A) { A.busy = false; this.resetAimBall(); this.hintEl.textContent = '다시! 원을 향해 위로 휙'; } }, 900);
@@ -820,6 +836,7 @@ export class Battle {
     this.ringScale = 0.3 + 0.7 * (0.5 + 0.5 * Math.cos(this.timer * 2.4));
     const pct = this.chanceFor(this.aim.spec.tier || 1);
     this.ringEl.style.left = `${((v.x + 1) / 2) * W}px`; this.ringEl.style.top = `${((1 - v.y) / 2) * H}px`;
+    if (!this.aim.drag && !this.aim.busy && this.tballEl) this.tballEl.style.left = `${Math.max(40, Math.min(W - 40, ((v.x + 1) / 2) * W))}px`; // 쥔 볼은 상대 바로 아래에: 똑바로 위로 밀면 상대에게 간다 (상대가 가운데에서 조금 비켜 있어 똑바로 던져도 옆으로 빗나가던 것)
     this.ringEl.style.width = this.ringEl.style.height = `${R * 2}px`;
     this.ringEl.style.setProperty('--ring', pct >= 80 ? '#2ecc71' : pct >= 50 ? '#f7cf3e' : '#e8453c');
     this.ringEl.firstChild.style.transform = `translate(-50%, -50%) scale(${this.ringScale})`;
@@ -832,7 +849,7 @@ export class Battle {
     if (this.onUseBall && !this.onUseBall(spec.id)) { this.msgEl.textContent = `${spec.name}이 없어! 도감의 넘버볼 탭에서 블록으로 바꿀 수 있어.`; return; }
     this.ballSpec = spec;
     const ball = makeBall(spec.color, spec);
-    const from = this.throwFrom.clone();
+    const from = opt.from ? opt.from.clone() : this.throwFrom.clone(); // 휙 던지기: 손가락을 뗀 자리에서
     this.scene.add(ball);
     this.flying.push({ mesh: ball, from, to: this.targetPoint(), t: 0, dur: 0.7, kind: 'ball', arc: 1.6, curve: opt.curve ? (opt.curveDir || 1) : 0 });
     this.ball = ball;
