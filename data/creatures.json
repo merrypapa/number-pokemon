@@ -21,7 +21,8 @@
     "m51e",
     "m31",
     "m28",
-    "m01"
+    "m01",
+    "m95"
    ],
    "wildOverride": {
     "swim": false,
@@ -8008,6 +8009,441 @@
    "rareIn": "p_pluto",
    "mega": true,
    "evolvedFrom": "b36"
+  },
+  {
+   "id": "m90",
+   "name": "아보",
+   "type": "독",
+   "zone": "forest",
+   "catchable": true,
+   "model": "아보.glb",
+   "scale": 0.9,
+   "draftShape": {
+    "body": "capsule",
+    "color": "#9B59B6"
+   },
+   "baseHp": 16,
+   "baseAtk": 4,
+   "grade": 2,
+   "skills": [
+    {
+     "name": "휘감기",
+     "atk": 1,
+     "power": 1,
+     "kind": "tackle",
+     "type": "노말"
+    },
+    {
+     "name": "독침",
+     "atk": 8,
+     "power": 1.25,
+     "kind": "poison"
+    },
+    {
+     "name": "물기",
+     "atk": 18,
+     "power": 1.5,
+     "kind": "scratch",
+     "type": "노말"
+    }
+   ],
+   "evolution": {
+    "to": "m90e",
+    "level": 22
+   },
+   "favoriteNumber": 8,
+   "personality": "살금살금",
+   "story": "몸을 둥글게 말고 풀숲에 숨어 있는 뱀 포켓몬. 소리 없이 미끄러져 다니고, 혀를 날름거려 주변 냄새를 맡아. 몸을 감으면 숫자 8 모양이 된대. Lv.22 가 되면 아보크로 진화해."
+  },
+  {
+   "id": "m90e",
+   "name": "아보크",
+   "type": "독",
+   "zone": "evolution",
+   "catchable": true,
+   "model": "아보크.glb",
+   "scale": 1.4,
+   "draftShape": {
+    "body": "capsule",
+    "color": "#7D4A9E"
+   },
+   "baseHp": 62,
+   "baseAtk": 14,
+   "grade": 3,
+   "skills": [
+    {
+     "name": "독엄니",
+     "atk": 1,
+     "power": 1,
+     "kind": "poison"
+    },
+    {
+     "name": "째려보기",
+     "atk": 10,
+     "power": 1.25,
+     "kind": "ghost",
+     "type": "고스트"
+    },
+    {
+     "name": "크런치",
+     "atk": 20,
+     "power": 1.5,
+     "kind": "scratch",
+     "type": "노말"
+    },
+    {
+     "name": "더스트슈트",
+     "atk": 30,
+     "power": 1.75,
+     "kind": "poison"
+    }
+   ],
+   "evolution": null,
+   "favoriteNumber": 8,
+   "personality": "으스스",
+   "story": "아보가 Lv.22 에 진화한 커다란 코브라 포켓몬. 목둘레의 무서운 얼굴 무늬를 쫙 펼쳐서 상대를 깜짝 놀라게 해. 푸른숲에서도 날마다 한 마리 만날 수 있어.",
+   "evolvedFrom": "m90",
+   "rareIn": "forest"
+  },
+  {
+   "id": "m91",
+   "name": "시라소몬",
+   "type": "격투",
+   "zone": "cave",
+   "catchable": true,
+   "model": "시라소몬.glb",
+   "scale": 1.3,
+   "draftShape": {
+    "body": "capsule",
+    "color": "#B8865B"
+   },
+   "baseHp": 48,
+   "baseAtk": 12,
+   "grade": 3,
+   "skills": [
+    {
+     "name": "두번치기",
+     "atk": 1,
+     "power": 1,
+     "kind": "punch",
+     "type": "노말"
+    },
+    {
+     "name": "돌려차기",
+     "atk": 10,
+     "power": 1.25,
+     "kind": "punch"
+    },
+    {
+     "name": "무릎차기",
+     "atk": 20,
+     "power": 1.5,
+     "kind": "punch"
+    },
+    {
+     "name": "무릎뛰어차기",
+     "atk": 30,
+     "power": 1.75,
+     "kind": "punch"
+    }
+   ],
+   "evolution": null,
+   "favoriteNumber": 1,
+   "personality": "날쌤",
+   "story": "다리가 쭉쭉 늘어나는 발차기 달인 포켓몬. 멀리 있는 상대도 한 번에 차 버려. 홍수몬과는 서로 겨루며 자란 무술 형제야. 지하동굴에서 수련하고 있어."
+  },
+  {
+   "id": "m92",
+   "name": "홍수몬",
+   "type": "격투",
+   "zone": "cave",
+   "catchable": true,
+   "model": "홍수몬.glb",
+   "scale": 1.3,
+   "draftShape": {
+    "body": "capsule",
+    "color": "#C9A27E"
+   },
+   "baseHp": 50,
+   "baseAtk": 12,
+   "grade": 3,
+   "skills": [
+    {
+     "name": "마하펀치",
+     "atk": 1,
+     "power": 1,
+     "kind": "punch"
+    },
+    {
+     "name": "불꽃펀치",
+     "atk": 10,
+     "power": 1.25,
+     "kind": "punch",
+     "type": "불"
+    },
+    {
+     "name": "냉동펀치",
+     "atk": 20,
+     "power": 1.5,
+     "kind": "punch",
+     "type": "물"
+    },
+    {
+     "name": "번개펀치",
+     "atk": 30,
+     "power": 1.75,
+     "kind": "punch",
+     "type": "전기"
+    }
+   ],
+   "evolution": null,
+   "favoriteNumber": 3,
+   "personality": "끈기",
+   "story": "빨간 권투 장갑을 낀 펀치 달인 포켓몬. 1초에 주먹을 몇 번이나 뻗는지 아무도 셀 수 없대. 시라소몬과 함께 지하동굴에서 수련하는 무술 형제야."
+  },
+  {
+   "id": "m93",
+   "name": "괴력몬",
+   "type": "격투",
+   "zone": "p_mars",
+   "catchable": true,
+   "model": "괴력몬.glb",
+   "scale": 1.8,
+   "draftShape": {
+    "body": "capsule",
+    "color": "#8FA3B8"
+   },
+   "baseHp": 120,
+   "baseAtk": 22,
+   "grade": 4,
+   "skills": [
+    {
+     "name": "태권당수",
+     "atk": 1,
+     "power": 1,
+     "kind": "punch"
+    },
+    {
+     "name": "지옥의바퀴",
+     "atk": 10,
+     "power": 1.25,
+     "kind": "punch"
+    },
+    {
+     "name": "크로스촙",
+     "atk": 20,
+     "power": 1.5,
+     "kind": "punch"
+    },
+    {
+     "name": "폭발펀치",
+     "atk": 30,
+     "power": 1.75,
+     "kind": "punch"
+    }
+   ],
+   "evolution": null,
+   "favoriteNumber": 4,
+   "personality": "우직함",
+   "story": "팔이 네 개나 되는 힘센 포켓몬. 네 팔로 1초에 펀치를 천 번 날린대. 무거운 바위도 한 손으로 번쩍! 붉은 화성의 바위 사막에서 날마다 한 마리 수련하고 있어.",
+   "rareIn": "p_mars"
+  },
+  {
+   "id": "m94",
+   "name": "니드퀸",
+   "type": "땅",
+   "zone": "p_mars",
+   "catchable": true,
+   "model": "니드퀸.glb",
+   "scale": 1.7,
+   "draftShape": {
+    "body": "capsule",
+    "color": "#5C9BD6"
+   },
+   "baseHp": 130,
+   "baseAtk": 21,
+   "grade": 4,
+   "skills": [
+    {
+     "name": "할퀴기",
+     "atk": 1,
+     "power": 1,
+     "kind": "scratch",
+     "type": "노말"
+    },
+    {
+     "name": "독찌르기",
+     "atk": 10,
+     "power": 1.25,
+     "kind": "poison",
+     "type": "독"
+    },
+    {
+     "name": "대지의힘",
+     "atk": 20,
+     "power": 1.5,
+     "kind": "rock"
+    },
+    {
+     "name": "지진",
+     "atk": 30,
+     "power": 1.75,
+     "kind": "rock"
+    }
+   ],
+   "evolution": null,
+   "favoriteNumber": 2,
+   "personality": "다정함",
+   "story": "단단한 비늘 갑옷을 입은 엄마 포켓몬. 아기 포켓몬을 지킬 때는 누구보다 강해져. 화성의 붉은 모래 언덕에서 날마다 한 마리 만날 수 있어.",
+   "rareIn": "p_mars"
+  },
+  {
+   "id": "m95",
+   "name": "스라크",
+   "type": "벌레",
+   "zone": "hive",
+   "catchable": true,
+   "model": "스라크.glb",
+   "scale": 1.4,
+   "draftShape": {
+    "body": "capsule",
+    "color": "#6CBF5B"
+   },
+   "baseHp": 54,
+   "baseAtk": 13,
+   "grade": 3,
+   "skills": [
+    {
+     "name": "전광석화",
+     "atk": 1,
+     "power": 1,
+     "kind": "tackle",
+     "type": "노말"
+    },
+    {
+     "name": "연속자르기",
+     "atk": 10,
+     "power": 1.25,
+     "kind": "bug"
+    },
+    {
+     "name": "시저크로스",
+     "atk": 20,
+     "power": 1.5,
+     "kind": "bug"
+    },
+    {
+     "name": "칼춤",
+     "atk": 30,
+     "power": 1.75,
+     "kind": "scratch",
+     "type": "노말"
+    }
+   ],
+   "evolution": {
+    "to": "m95e",
+    "level": 25
+   },
+   "favoriteNumber": 2,
+   "personality": "재빠름",
+   "story": "두 팔이 낫처럼 생긴 사마귀 포켓몬. 너무 빨라서 날갯짓 소리만 들리고 모습은 잘 안 보여. 꿀벌집 둘레를 휙휙 날아다녀. Lv.25 가 되면 핫삼으로 진화해."
+  },
+  {
+   "id": "m95e",
+   "name": "핫삼",
+   "type": "벌레",
+   "zone": "evolution",
+   "catchable": true,
+   "model": "핫삼.glb",
+   "scale": 1.5,
+   "draftShape": {
+    "body": "capsule",
+    "color": "#D8343B"
+   },
+   "baseHp": 80,
+   "baseAtk": 18,
+   "grade": 4,
+   "skills": [
+    {
+     "name": "불릿펀치",
+     "atk": 1,
+     "power": 1,
+     "kind": "punch",
+     "type": "노말"
+    },
+    {
+     "name": "시저크로스",
+     "atk": 10,
+     "power": 1.25,
+     "kind": "bug"
+    },
+    {
+     "name": "아이언헤드",
+     "atk": 20,
+     "power": 1.5,
+     "kind": "tackle",
+     "type": "노말"
+    },
+    {
+     "name": "벌레의야단법석",
+     "atk": 30,
+     "power": 1.75,
+     "kind": "bug"
+    }
+   ],
+   "evolution": null,
+   "favoriteNumber": 2,
+   "personality": "당당함",
+   "story": "스라크가 Lv.25 에 진화한 빨간 강철 집게 포켓몬. 집게에 그려진 눈 무늬로 상대를 겁줘. 몸이 강철처럼 단단하대. 꿀벌집에서도 날마다 한 마리 만날 수 있어.",
+   "evolvedFrom": "m95",
+   "rareIn": "hive"
+  },
+  {
+   "id": "b37",
+   "name": "제르네아스",
+   "type": "페어리",
+   "zone": "forest",
+   "catchable": true,
+   "model": "제르네아스.glb",
+   "scale": 2.5,
+   "draftShape": {
+    "body": "capsule",
+    "color": "#3A6EC8"
+   },
+   "baseHp": 220,
+   "baseAtk": 34,
+   "grade": 6,
+   "skills": [
+    {
+     "name": "요정의바람",
+     "atk": 1,
+     "power": 1,
+     "kind": "wind"
+    },
+    {
+     "name": "문포스",
+     "atk": 12,
+     "power": 1.4,
+     "kind": "psychic"
+    },
+    {
+     "name": "지오컨트롤",
+     "atk": 22,
+     "power": 1.7,
+     "kind": "psychic"
+    },
+    {
+     "name": "생명의빛",
+     "atk": 30,
+     "power": 1.9,
+     "kind": "psychic"
+    }
+   ],
+   "evolution": null,
+   "favoriteNumber": 7,
+   "personality": "생명의 나무",
+   "story": "무지갯빛 뿔을 가진 전설의 사슴 포켓몬. 천 년을 나무 모습으로 잠들어 있다가 깨어나면 생명을 나눠 준대. 뿔이 일곱 빛깔로 빛날 때 숲의 꽃들이 한꺼번에 피어나. 푸른숲 깊은 곳에 날마다 한 마리 나타나.",
+   "rareIn": "forest"
   }
  ]
 }
